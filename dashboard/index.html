@@ -87,13 +87,13 @@ footer{margin-top:50px;font-size:13px;color:var(--mute)}
 
 <div class="mono mute">Дашборд сообщества · <span id="upd"></span></div>
 <h1>Проекты и KPI<br>SI Hub</h1>
-<p class="sub">Как растёт сообщество, как идут проекты и что сейчас в работе у команд в Trello. Нажми на карточку KPI — график ниже покажет её историю.</p>
+<p class="sub">Как растёт сообщество, как идут проекты и что сейчас в работе у команд в Trello. Только реальные цифры: чего пока нет, отмечено «нет данных».</p>
 <div class="banner" id="sample" hidden><b>Пример данных.</b> Цифры условные. Чтобы поставить реальные, отредактируйте файл <a id="editlink" href="#" target="_blank" rel="noopener">dashboard/data.js</a> на GitHub.</div>
 
 <section id="kpi">
-  <div class="shead"><div><h2>KPI сообщества</h2><span class="mute">Текущее значение, цель и рост за 12 месяцев</span></div></div>
+  <div class="shead"><div><h2>KPI сообщества</h2><span class="mute">Текущие значения</span></div></div>
   <div class="grid" id="kpis"></div>
-  <div class="card big" style="margin-top:12px">
+  <div class="card big" id="bigCard" style="margin-top:12px">
     <div class="shead" style="margin-bottom:6px"><div><b id="bigT"></b> <span class="mute" id="bigS"></span></div><button class="chipb" id="tbtn" aria-pressed="false">Таблица</button></div>
     <svg id="bigC" role="img"></svg>
     <div class="tview tw" id="tview"></div>
@@ -131,31 +131,30 @@ $('#upd').textContent='обновлено '+new Date(D.updated).toLocaleDateStri
 if(D.sample){$('#sample').hidden=false;$('#editlink').href='https://github.com/batyrkhan-startup/si-hub/edit/main/dashboard/data.js'}
 
 /* ---------- KPI tiles ---------- */
-let sel=D.kpis[0].id;
+const hasH=k=>Array.isArray(k.history)&&k.history.length>1;let sel=(D.kpis.find(hasH)||{}).id;
 function spark(h){const W=200,H=38,mx=Math.max(...h)||1,st=W/(h.length-1);
   const pts=h.map((v,i)=>[i*st,H-3-(v/mx)*(H-8)]);
   return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="var(--ai)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`}
 function renderKpis(){
-  $('#kpis').innerHTML=D.kpis.map(k=>{const v=k.history[k.history.length-1],p=pct(v,k.target),prev=k.history[k.history.length-2],dl=v-prev;
-    return `<button class="card kpi" data-k="${k.id}" aria-pressed="${k.id===sel}">
-      <div class="mono mute">${esc(k.name)}</div><div class="v">${fmt(v)}${esc(k.unit)}</div>
-      <div class="d">${dl>=0?'+':'−'}${fmt(Math.abs(dl))} за месяц · цель <b>${fmt(k.target)}</b></div>
-      <div class="prog" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.min(100,p)}%"></i></div>
-      <div class="d">${p}% от цели</div>${spark(k.history)}</button>`}).join('');
-  document.querySelectorAll('.kpi').forEach(b=>b.onclick=()=>{sel=b.dataset.k;renderKpis();renderBig()});
+  $('#kpis').innerHTML=D.kpis.map(k=>{const h=hasH(k),v=k.value??(h?k.history[k.history.length-1]:null),T=k.target,p=pct(v,T),dl=h?v-k.history[k.history.length-2]:null;
+    const meta=[dl!=null?`${dl>=0?'+':'−'}${fmt(Math.abs(dl))} за месяц`:'',T?`цель <b>${fmt(T)}</b>`:''].filter(Boolean).join(' · ');
+    return `<${h?'button':'div'} class="card kpi" data-k="${k.id}" ${h?`aria-pressed="${k.id===sel}"`:'style="cursor:default"'}>
+      <div class="mono mute">${esc(k.name)}</div><div class="v">${v==null?'<span class="mute" style="font-size:20px">нет данных</span>':fmt(v)+esc(k.unit||'')}</div>
+      ${meta?`<div class="d">${meta}</div>`:''}
+      ${T&&v!=null?`<div class="prog" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.min(100,p)}%"></i></div><div class="d">${p}% от цели</div>`:''}${h?spark(k.history):''}</${h?'button':'div'}>`}).join('');
+  document.querySelectorAll('button.kpi').forEach(b=>b.onclick=()=>{sel=b.dataset.k;renderKpis();renderBig()});
 }
 
 /* ---------- big line chart with crosshair ---------- */
 function renderBig(){
-  const k=D.kpis.find(x=>x.id===sel),h=k.history,M=D.months,svg=$('#bigC');
-  $('#bigT').textContent=k.name;$('#bigS').textContent=`· цель ${fmt(k.target)}`;
+  const k=D.kpis.find(x=>x.id===sel);$('#bigCard').hidden=!k;if(!k)return;const h=k.history,M=D.months.slice(-h.length),svg=$('#bigC');
+  $('#bigT').textContent=k.name;$('#bigS').textContent=k.target?`· цель ${fmt(k.target)}`:'';
   const W=svg.clientWidth||800,H=svg.clientHeight||280,L=44,R=16,T=12,B=26;
-  const top=Math.max(k.target,...h),nice=Math.pow(10,Math.floor(Math.log10(top)))/2,mx=Math.ceil(top/nice)*nice;
+  const top=Math.max(k.target||0,...h,1),nice=Math.pow(10,Math.floor(Math.log10(top)))/2,mx=Math.ceil(top/nice)*nice;
   const x=i=>L+i*(W-L-R)/(h.length-1),y=v=>T+(H-T-B)*(1-v/mx);
   let g='';for(let i=0;i<=4;i++){const v=mx*i/4;g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${fmt(Math.round(v))}</text>`}
   M.forEach((m,i)=>{if(W<500&&i%2)return;g+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mute)">${m}</text>`});
-  const ty=y(k.target);
-  g+=`<line x1="${L}" x2="${W-R}" y1="${ty}" y2="${ty}" stroke="var(--hu)" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${W-R}" y="${ty-6}" text-anchor="end" font-size="12" fill="var(--ink)">цель ${fmt(k.target)}</text>`;
+  const ty=y(k.target||0);if(k.target)g+=`<line x1="${L}" x2="${W-R}" y1="${ty}" y2="${ty}" stroke="var(--hu)" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${W-R}" y="${ty-6}" text-anchor="end" font-size="12" fill="var(--ink)">цель ${fmt(k.target)}</text>`;
   const pts=h.map((v,i)=>`${x(i)},${y(v)}`).join(' ');
   g+=`<polygon points="${x(0)},${y(0)} ${pts} ${x(h.length-1)},${y(0)}" fill="var(--ai)" opacity=".08"/>`;
   g+=`<polyline points="${pts}" fill="none" stroke="var(--ai)" stroke-width="2" stroke-linejoin="round"/>`;
@@ -165,7 +164,7 @@ function renderBig(){
   const hit=svg.querySelector('#hit'),xh=svg.querySelector('#xh'),xd=svg.querySelector('#xd');
   hit.onmousemove=e=>{const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width,i=Math.max(0,Math.min(li,Math.round((px-L)/((W-L-R)/li))));
     xh.setAttribute('x1',x(i));xh.setAttribute('x2',x(i));xh.setAttribute('opacity',.25);xd.setAttribute('cx',x(i));xd.setAttribute('cy',y(h[i]));xd.setAttribute('opacity',1);
-    showTip(e,`<b>${M[i]}</b> · ${fmt(h[i])} · ${pct(h[i],k.target)}% цели`)};
+    showTip(e,`<b>${M[i]}</b> · ${fmt(h[i])}${k.target?` · ${pct(h[i],k.target)}% цели`:''}`)};
   hit.onmouseleave=()=>{xh.setAttribute('opacity',0);xd.setAttribute('opacity',0);hideTip()};
   $('#tview').innerHTML=`<table class="tbl"><tr><th>Месяц</th>${M.map(m=>`<th>${m}</th>`).join('')}</tr><tr><td>${esc(k.name)}</td>${h.map(v=>`<td>${fmt(v)}</td>`).join('')}</tr></table>`;
 }
@@ -173,6 +172,8 @@ $('#tbtn').onclick=e=>{const on=$('#tview').classList.toggle('on');e.target.setA
 
 /* ---------- Trello ---------- */
 const TR={};  // id -> {state:'none'|'load'|'ok'|'err', data, msg}
+const HUB={id:'hub',name:'SI Hub · общая доска',color:'#11110F',stage:'весь хаб',trello:D.trello||''};
+const PJ=id=>id==='hub'?HUB:D.projects.find(x=>x.id===id);
 const boardOf=p=>store.get('si_trello_'+p.id)||p.trello||'';
 function shortId(u){const m=String(u).match(/trello\.com\/b\/([A-Za-z0-9]+)/);return m?m[1]:(/^[A-Za-z0-9]{8,24}$/.test(u)?u:null)}
 function kind(n){n=n.toLowerCase();if(/(done|готов|сделан|выполн|закрыт|完成)/.test(n))return 'done';if(/(doing|progress|в работе|процесс|делаем|review|провер|进行)/.test(n))return 'doing';return 'todo'}
@@ -196,7 +197,7 @@ function stack(c){const t=c.todo+c.doing+c.done;if(!t)return '<span class="empty
 const ago=d=>{const h=(Date.now()-new Date(d))/36e5;return h<1?'только что':h<24?Math.round(h)+' ч назад':Math.round(h/24)+' дн. назад'};
 
 /* ---------- projects table + trello cards ---------- */
-const stages=['Все',...new Set(D.projects.map(p=>p.stage))];let stage='Все';
+const stages=['Все',...new Set(D.projects.map(p=>p.stage))];let stage='Все';if(stages.length<3)$('#filters').hidden=true;
 $('#filters').innerHTML=stages.map(s=>`<button class="chipb" data-s="${esc(s)}" aria-pressed="${s===stage}">${esc(s)}</button>`).join('');
 $('#filters').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;stage=b.dataset.s;document.querySelectorAll('#filters .chipb').forEach(x=>x.setAttribute('aria-pressed',x.dataset.s===stage));renderAll()};
 
@@ -208,14 +209,15 @@ function trelloCell(p){const t=TR[p.id]||{state:'none'};
 
 function renderAll(){
   const list=D.projects.filter(p=>stage==='Все'||p.stage===stage);
-  $('#ptable').innerHTML=`<tr><th>Проект</th><th>Стадия</th><th>Лидер</th><th>Главный KPI</th><th>Trello</th></tr>`+list.map(p=>{const k=p.kpi,pc=pct(k.value,k.target);
+  $('#ptable').innerHTML=`<tr><th>Проект</th><th>Стадия</th><th>Лидер</th><th>Главный KPI</th><th>Trello</th></tr>`+list.map(p=>{const k=p.kpi,pc=k?pct(k.value,k.target):0;
     return `<tr><td><span class="dot" style="background:${esc(p.color)}"></span><b>${esc(p.name)}</b><div class="mute" style="font-size:13px;margin-left:18px">${esc(p.what)}</div></td>
-      <td><span class="pill">${esc(p.stage)}</span></td><td>${esc(p.lead)}</td>
-      <td><div style="font-size:13px" class="mute">${esc(k.name)}: <b style="color:var(--ink)">${fmt(k.value)}</b> / ${fmt(k.target)}</div>
-        <div class="mini"><div class="prog" role="progressbar" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.min(100,pc)}%"></i></div><span style="font-size:13px">${pc}%</span></div></td>
+      <td><span class="pill">${esc(p.stage)}</span></td><td>${esc(p.lead||'—')}</td>
+      <td>${!k?'<span class="empty">нет данных</span>':`<div style="font-size:13px" class="mute">${esc(k.name)}: <b style="color:var(--ink)">${fmt(k.value)}</b> / ${fmt(k.target)}</div>
+        <div class="mini"><div class="prog" role="progressbar" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.min(100,pc)}%"></i></div><span style="font-size:13px">${pc}%</span></div>`}</td>
       <td>${trelloCell(p)}</td></tr>`}).join('')+(list.length?'':'<tr><td colspan="5" class="empty">Нет проектов на этой стадии</td></tr>');
 
-  $('#tcards').innerHTML=list.map(p=>{const t=TR[p.id]||{state:'none'},u=boardOf(p);let body;
+  const hub=D.trello||store.get('si_trello_hub')?[HUB]:[];if(!hub.length&&!list.includes(HUB))hub.push(HUB);
+  $('#tcards').innerHTML=[...hub,...list].map(p=>{const t=TR[p.id]||{state:'none'},u=boardOf(p);let body;
     if(t.state==='ok'){const d=t.data;
       body=`<div class="meta">Доска «${esc(d.name)}» · активность ${ago(d.last)}</div>${stack(d.c)}
         <div class="counts"><span><b>${d.c.todo}</b> к выполнению</span><span><b>${d.c.doing}</b> в работе</span><span><b>${d.c.done}</b> готово</span></div>
@@ -227,13 +229,13 @@ function renderAll(){
       <form class="conn" data-p="${p.id}"><input name="u" placeholder="https://trello.com/b/…" value="${esc(u)}" aria-label="Ссылка на доску Trello ${esc(p.name)}"><button class="btn">Подключить</button></form>`;
     return `<div class="card tcard" id="t-${p.id}"><h3><span><span class="dot" style="background:${esc(p.color)}"></span>${esc(p.name)}</span><span class="pill">${esc(p.stage)}</span></h3>${body}</div>`}).join('');
 
-  document.querySelectorAll('#tcards form').forEach(f=>f.onsubmit=e=>{e.preventDefault();const p=D.projects.find(x=>x.id===f.dataset.p);store.set('si_trello_'+p.id,f.u.value.trim());loadTrello(p)});
-  document.querySelectorAll('[data-off]').forEach(b=>b.onclick=()=>{const p=D.projects.find(x=>x.id===b.dataset.off);store.set('si_trello_'+p.id,'');if(p.trello)alert('Эта доска прописана в data.js — уберите её там.');else{TR[p.id]={state:'none'};renderAll()}});
+  document.querySelectorAll('#tcards form').forEach(f=>f.onsubmit=e=>{e.preventDefault();const p=PJ(f.dataset.p);store.set('si_trello_'+p.id,f.u.value.trim());loadTrello(p)});
+  document.querySelectorAll('[data-off]').forEach(b=>b.onclick=()=>{const p=PJ(b.dataset.off);store.set('si_trello_'+p.id,'');if(p.trello)alert('Эта доска прописана в data.js — уберите её там.');else{TR[p.id]={state:'none'};renderAll()}});
   document.querySelectorAll('[data-tip]').forEach(el=>{el.onmousemove=e=>showTip(e,esc(el.dataset.tip));el.onmouseleave=hideTip});
 }
 
 renderKpis();renderAll();renderBig();
-D.projects.forEach(loadTrello);
+[HUB,...D.projects].forEach(loadTrello);
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(renderBig,150)});
 </script>
 </body>
