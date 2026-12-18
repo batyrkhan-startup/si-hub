@@ -109,7 +109,7 @@ footer{margin-top:50px;font-size:13px;color:var(--mute)}
 </section>
 
 <section id="trello">
-  <div class="shead"><div><h2>Trello</h2><span class="mute">Живые данные с публичных досок проектов</span></div></div>
+  <div class="shead"><div><h2>Trello</h2><span class="mute">Живые данные с досок: публичные видят все, приватные — участники после входа</span></div><div id="tauth"></div></div>
   <div class="grid" id="tcards" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))"></div>
   <p class="mute" style="font-size:13px;margin-top:12px">Как подключить: в Trello откройте доску проекта → меню → <b>Видимость → Публичная</b>, скопируйте ссылку и вставьте её в карточку проекта. Ссылка сохранится в этом браузере. Чтобы она была у всех, впишите её в поле <code>trello</code> в data.js. Списки с «Готово/Done» считаются готовыми, с «В работе/Doing» — в работе, остальные — к выполнению.</p>
 </section>
@@ -178,13 +178,21 @@ const PJ=id=>id==='hub'?HUB:D.projects.find(x=>x.id===id);
 const boardOf=p=>store.get('si_trello_'+p.id)||p.trello||'';
 function shortId(u){const m=String(u).match(/trello\.com\/b\/([A-Za-z0-9]+)/);return m?m[1]:(/^[A-Za-z0-9]{8,24}$/.test(u)?u:null)}
 function kind(n){n=n.toLowerCase();if(/(done|готов|сделан|выполн|закрыт|完成)/.test(n))return 'done';if(/(doing|progress|в работе|процесс|делаем|review|провер|进行)/.test(n))return 'doing';return 'todo'}
+/* Trello login: token stays in this browser only */
+(()=>{const m=location.hash.match(/[#&]token=([0-9a-zA-Z]+)/);if(m){store.set('si_trello_token',m[1]);history.replaceState(null,'',location.pathname+location.search+'#trello')}})();
+const tTok=()=>store.get('si_trello_token')||'';
+function trelloLogin(){if(!D.trelloKey){alert('Сначала впишите trelloKey в data.js');return}
+  const back=location.origin+location.pathname;
+  location.href='https://trello.com/1/authorize?expiration=30days&scope=read&response_type=token&callback_method=fragment&name='+encodeURIComponent('SI Hub Dashboard')+'&key='+encodeURIComponent(D.trelloKey)+'&return_url='+encodeURIComponent(back)}
+function trelloLogout(){store.set('si_trello_token','');location.reload()}
 async function loadTrello(p){
   const u=boardOf(p);if(!u){TR[p.id]={state:'none'};return}
   const id=shortId(u);if(!id){TR[p.id]={state:'err',msg:'Не похоже на ссылку на доску Trello'};return}
   TR[p.id]={state:'load'};renderAll();
   try{
-    const r=await fetch(`https://api.trello.com/1/boards/${id}?fields=name,url,dateLastActivity&lists=open&list_fields=name&cards=open&card_fields=name,idList,due,dueComplete,dateLastActivity,url`);
-    if(!r.ok)throw new Error(r.status===401||r.status===403?'Доска приватная. Сделайте её публичной в Trello.':r.status===404?'Доска не найдена':'Trello ответил '+r.status);
+    const r=await fetch(`https://api.trello.com/1/boards/${id}?fields=name,url,dateLastActivity&lists=open&list_fields=name&cards=open&card_fields=name,idList,due,dueComplete,dateLastActivity,url`+(tTok()&&D.trelloKey?`&key=${encodeURIComponent(D.trelloKey)}&token=${encodeURIComponent(tTok())}`:''));
+    if(!r.ok){if((r.status===401||r.status===403)&&!tTok()){TR[p.id]={state:'auth'};renderAll();return}
+    throw new Error(r.status===401||r.status===403?(tTok()?'У вашего аккаунта Trello нет доступа к этой доске':'Доска приватная'):r.status===404?'Доска не найдена':'Trello ответил '+r.status);}
     const b=await r.json(),lk={};b.lists.forEach(l=>lk[l.id]=kind(l.name));
     const now=Date.now(),c={todo:0,doing:0,done:0};let late=0;
     const cards=b.cards.map(x=>{const k=lk[x.idList]||'todo';c[k]++;const isLate=x.due&&!x.dueComplete&&k!=='done'&&new Date(x.due)<now;if(isLate)late++;return{...x,k,isLate}});
@@ -205,6 +213,7 @@ $('#filters').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;stag
 function trelloCell(p){const t=TR[p.id]||{state:'none'};
   if(t.state==='ok')return `${stack(t.data.c)}<div class="mute" style="font-size:12px;margin-top:4px">${t.data.total} задач${t.data.late?` · <b style="color:var(--bad)">⚠ просрочено ${t.data.late}</b>`:''}</div>`;
   if(t.state==='load')return '<span class="empty">загрузка…</span>';
+  if(t.state==='auth')return '<a href="#trello" class="mute" style="font-size:13px">🔒 войти через Trello →</a>';
   if(t.state==='err')return `<span class="err">⚠ ${esc(t.msg)}</span>`;
   return `<a href="#t-${p.id}" class="mute" style="font-size:13px">подключить →</a>`}
 
@@ -226,12 +235,15 @@ function renderAll(){
         ${d.open.length?`<ul>${d.open.slice(0,5).map(x=>`<li class="${x.isLate?'late':''}"><a href="${esc(x.url)}" target="_blank" rel="noopener" style="text-decoration:none">${esc(x.name)}</a><small>${x.due?(x.isLate?'просрочено ':'до ')+new Date(x.due).toLocaleDateString('ru-RU',{day:'numeric',month:'short'}):(x.k==='doing'?'в работе':'')}</small></li>`).join('')}</ul>`:'<p class="empty" style="margin-top:10px">Все задачи выполнены ✓</p>'}
         <div class="conn"><a class="btn" href="${esc(d.url)}" target="_blank" rel="noopener">Открыть в Trello</a><button class="btn g" data-off="${p.id}">Отключить</button></div>`}
     else if(t.state==='load')body='<p class="empty">Загружаю доску…</p>';
+    else if(t.state==='auth')body=`<p class="empty">🔒 Доска приватная. Данные видят только её участники.</p><div class="conn"><button class="btn" data-login>Войти через Trello</button></div>`;
     else body=`<p class="empty">${t.state==='err'?`<span class="err">⚠ ${esc(t.msg)}</span>`:'Доска Trello не подключена.'}</p>
       <form class="conn" data-p="${p.id}"><input name="u" placeholder="https://trello.com/b/…" value="${esc(u)}" aria-label="Ссылка на доску Trello ${esc(p.name)}"><button class="btn">Подключить</button></form>`;
     return `<div class="card tcard" id="t-${p.id}"><h3><span><span class="dot" style="background:${esc(p.color)}"></span>${esc(p.name)}</span><span class="pill">${esc(p.stage)}</span></h3>${body}</div>`}).join('');
 
   document.querySelectorAll('#tcards form').forEach(f=>f.onsubmit=e=>{e.preventDefault();const p=PJ(f.dataset.p);store.set('si_trello_'+p.id,f.u.value.trim());loadTrello(p)});
   document.querySelectorAll('[data-off]').forEach(b=>b.onclick=()=>{const p=PJ(b.dataset.off);store.set('si_trello_'+p.id,'');if(p.trello)alert('Эта доска прописана в data.js — уберите её там.');else{TR[p.id]={state:'none'};renderAll()}});
+  document.querySelectorAll('[data-login]').forEach(b=>b.onclick=trelloLogin);
+  $('#tauth').innerHTML=tTok()?'<button class="chipb" id="tout">Выйти из Trello</button>':'';if(tTok())$('#tout').onclick=trelloLogout;
   document.querySelectorAll('[data-tip]').forEach(el=>{el.onmousemove=e=>showTip(e,esc(el.dataset.tip));el.onmouseleave=hideTip});
 }
 
