@@ -21,13 +21,15 @@ window.SI_DATA = {
     {id:'events',   name:'Посещённые мероприятия',   value:0, target:null, history:null}
   ],
 
-  // Проекты сообщества. Лидеры и KPI проектов пока не заданы — впишите, когда будут
+  // Проекты — те же, что в списке «Список наших проектов» в Trello. Лидеры и KPI пока не заданы
   projects: [
-    {id:'egin',    name:'EGIN',       color:'#1F7A3E', stage:'—', lead:'', what:'Дроны и ИИ для полей',     kpi:null, trello:''},
-    {id:'juu',     name:'JUU',        color:'#2B44FF', stage:'—', lead:'', what:'Выездная мойка машин',     kpi:null, trello:''},
-    {id:'ustaz',   name:'USTAZ',      color:'#FF5B1F', stage:'—', lead:'', what:'ИИ-кружки в аулах',        kpi:null, trello:''},
-    {id:'hack',    name:'SI HACK',    color:'#C2185B', stage:'—', lead:'', what:'Хакатон с призами',        kpi:null, trello:''},
-    {id:'cottage', name:'SI COTTAGE', color:'#0E9AA7', stage:'—', lead:'', what:'Реалити-шоу в коттедже',   kpi:null, trello:''},
-    {id:'lab',     name:'AGENT LAB',  color:'#6C3BFF', stage:'—', lead:'', what:'Школа ИИ-агентов',         kpi:null, trello:''}
+    {id:'bank', name:'Банковское приложение для входов', color:'#11110F', stage:'—', lead:'', what:'', kpi:null, trello:''},
+    {id:'community', name:'SI community', color:'#FF5B1F', stage:'—', lead:'', what:'', kpi:null, trello:''},
+    {id:'drones', name:'Дроны для полей', color:'#1F7A3E', stage:'—', lead:'', what:'Дроны и ИИ следят за полями', kpi:null, trello:''},
+    {id:'wash', name:'Выездная мойка машин', color:'#2B44FF', stage:'—', lead:'', what:'Мойка приезжает к машине клиента', kpi:null, trello:''},
+    {id:'kids', name:'ИИ-кружки в аулах', color:'#B8860B', stage:'—', lead:'', what:'Дети в сёлах учатся работать с ИИ', kpi:null, trello:''},
+    {id:'hack', name:'Хакатон с призами', color:'#C2185B', stage:'—', lead:'', what:'48 часов на прототип, призовой фонд', kpi:null, trello:''},
+    {id:'reality', name:'Реалити-шоу в коттедже', color:'#0E9AA7', stage:'—', lead:'', what:'Участники живут вместе и строят проекты', kpi:null, trello:''},
+    {id:'agents', name:'Школа создания ИИ-агентов', color:'#6C3BFF', stage:'—', lead:'', what:'Бесплатный курс на 4 недели', kpi:null, trello:''}
   ]
 };
