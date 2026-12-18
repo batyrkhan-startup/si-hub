@@ -29,6 +29,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;justify-content:
 .logo i:before{left:0;background:var(--ai)}
 .logo i:after{right:0;border-radius:50%;background:var(--hu);mix-blend-mode:multiply}
 nav .links{display:flex;gap:6px;background:rgba(242,239,230,.8);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:99px;padding:5px}
+nav .links a.lang{font-weight:700}
 nav .links a{text-decoration:none;padding:7px 14px;border-radius:99px;font-size:14px;font-weight:500}
 nav .links a:hover{background:var(--ink);color:var(--paper)}
 
@@ -311,7 +312,7 @@ footer{padding-block:120px 40px}
 .logo{background:rgba(242,239,230,.85);backdrop-filter:blur(10px);padding:7px 14px;border-radius:99px;border:1px solid var(--line)}
 
 @media(max-width:860px){
-  nav .links{display:none}
+  nav .links a:not(.lang){display:none}
   .pillars{grid-template-columns:1fr}.pillars div+div{padding-left:0;border-left:0}
   .ws{grid-template-columns:1fr}.brand{border-radius:18px 18px 0 0}
   .sat-grid{grid-template-columns:1fr}
@@ -375,7 +376,7 @@ footer{padding-block:120px 40px}
 <nav>
   <a class="logo" href="#top"><i></i>SI&nbsp;Hub</a>
   <div class="links">
-    <a href="#idea">Идея</a><a href="#projects">Проекты</a><a href="#saturday">Субботы</a><a href="village/">Вступить</a><a href="zh.html" lang="zh-CN" onclick="try{sessionStorage.setItem('si_y',scrollY)}catch(e){}">中文</a>
+    <a href="#idea">Идея</a><a href="#projects">Проекты</a><a href="#saturday">Субботы</a><a href="village/">Вступить</a><a class="lang" href="zh.html" lang="zh-CN" onclick="try{sessionStorage.setItem('si_y',scrollY)}catch(e){}">中文</a>
   </div>
 </nav>
 
