@@ -177,7 +177,7 @@ const HUB={id:'hub',name:'SI Hub · общая доска',color:'#11110F',stage
 const PJ=id=>id==='hub'?HUB:D.projects.find(x=>x.id===id);
 const boardOf=p=>store.get('si_trello_'+p.id)||p.trello||'';
 function shortId(u){const m=String(u).match(/trello\.com\/b\/([A-Za-z0-9]+)/);return m?m[1]:(/^[A-Za-z0-9]{8,24}$/.test(u)?u:null)}
-function kind(n){n=n.toLowerCase();if(/(done|готов|сделан|выполн|закрыт|完成)/.test(n))return 'done';if(/(doing|progress|в работе|процесс|делаем|review|провер|进行)/.test(n))return 'doing';return 'todo'}
+function kind(n){n=n.toLowerCase();if(/(проект|projects)/.test(n)&&!/(в работе|doing)/.test(n))return 'proj';if(/(done|готов|сделан|выполн|закрыт|完成)/.test(n))return 'done';if(/(doing|progress|в работе|процесс|делаем|review|провер|进行)/.test(n))return 'doing';return 'todo'}
 /* Trello login: token stays in this browser only */
 (()=>{const m=location.hash.match(/[#&]token=([0-9a-zA-Z]+)/);if(m){store.set('si_trello_token',m[1]);history.replaceState(null,'',location.pathname+location.search+'#trello')}})();
 const tTok=()=>store.get('si_trello_token')||'';
@@ -195,9 +195,10 @@ async function loadTrello(p){
     throw new Error(r.status===401||r.status===403?(tTok()?'У вашего аккаунта Trello нет доступа к этой доске':'Доска приватная'):r.status===404?'Доска не найдена':'Trello ответил '+r.status);}
     const b=await r.json(),lk={};b.lists.forEach(l=>lk[l.id]=kind(l.name));
     const now=Date.now(),c={todo:0,doing:0,done:0};let late=0;
-    const cards=b.cards.map(x=>{const k=lk[x.idList]||'todo';c[k]++;const isLate=x.due&&!x.dueComplete&&k!=='done'&&new Date(x.due)<now;if(isLate)late++;return{...x,k,isLate}});
+    const projs=b.cards.filter(x=>lk[x.idList]==='proj');
+    const cards=b.cards.filter(x=>lk[x.idList]!=='proj').map(x=>{const k=lk[x.idList]||'todo';c[k]++;const isLate=x.due&&!x.dueComplete&&k!=='done'&&new Date(x.due)<now;if(isLate)late++;return{...x,k,isLate}});
     const open=cards.filter(x=>x.k!=='done').sort((a,b)=>(b.isLate-a.isLate)||((a.due?new Date(a.due):9e15)-(b.due?new Date(b.due):9e15)));
-    TR[p.id]={state:'ok',data:{name:b.name,url:b.url,last:b.dateLastActivity,c,late,open,total:cards.length}};
+    TR[p.id]={state:'ok',data:{name:b.name,url:b.url,last:b.dateLastActivity,c,late,open,total:cards.length,projs}};
   }catch(e){TR[p.id]={state:'err',msg:e.message==='Failed to fetch'?'Нет связи с Trello':e.message}}
   renderAll();
 }
@@ -233,6 +234,7 @@ function renderAll(){
         <div class="counts"><span><b>${d.c.todo}</b> к выполнению</span><span><b>${d.c.doing}</b> в работе</span><span><b>${d.c.done}</b> готово</span></div>
         ${d.late?`<div class="err">⚠ Просрочено задач: ${d.late}</div>`:''}
         ${d.open.length?`<ul>${d.open.slice(0,5).map(x=>`<li class="${x.isLate?'late':''}"><a href="${esc(x.url)}" target="_blank" rel="noopener" style="text-decoration:none">${esc(x.name)}</a><small>${x.due?(x.isLate?'просрочено ':'до ')+new Date(x.due).toLocaleDateString('ru-RU',{day:'numeric',month:'short'}):(x.k==='doing'?'в работе':'')}</small></li>`).join('')}</ul>`:'<p class="empty" style="margin-top:10px">Все задачи выполнены ✓</p>'}
+        ${d.projs.length?`<div class="mono mute" style="margin-top:14px">Проекты на доске · ${d.projs.length}</div><ul>${d.projs.map(x=>`<li><a href="${esc(x.url)}" target="_blank" rel="noopener" style="text-decoration:none">${esc(x.name)}</a></li>`).join('')}</ul>`:''}
         <div class="conn"><a class="btn" href="${esc(d.url)}" target="_blank" rel="noopener">Открыть в Trello</a><button class="btn g" data-off="${p.id}">Отключить</button></div>`}
     else if(t.state==='load')body='<p class="empty">Загружаю доску…</p>';
     else if(t.state==='auth')body=`<p class="empty">🔒 Доска приватная. Данные видят только её участники.</p><div class="conn"><button class="btn" data-login>Войти через Trello</button></div>`;
