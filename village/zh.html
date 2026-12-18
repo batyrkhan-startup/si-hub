@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 村庄 — SI Hub</title>
+<meta name="claude:search" content="俯视角像素 2D 游戏：SI Hub 社区村庄。中央是有篝火的广场，四周是各个街区——项目街（EGIN、JUU、USTAZ）、学习区（AGENT LAB、提示词厨房）、集会圆形剧场、市场（雇用 AI 智能体、招聘）以及大门后的封闭 SI CLUB。机器人向导发布任务，村民会说话，还有小地图。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=Pixelify+Sans:wght@500;700&family=Unbounded:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: тёплая пиксельная деревня, дружелюбно и ясно
+   IDEA: деревня сообщества как маленькая RPG: площадь, районы, задания, закрытый клуб
+   PICTURE: вид сверху, костёр в центре, дороги расходятся к районам
+   COLOUR: трава, песочная дорога, ink #11110F, AI-синий #2B44FF, Human-оранжевый #FF5B1F
+   TYPE: Pixelify Sans для табличек, Onest для текста, Unbounded для заголовков */
+:root{--paper:#F2EFE6;--ink:#11110F;--mute:#6B685E;--ai:#2B44FF;--hu:#FF5B1F;--line:rgba(17,17,15,.14);--px:'Pixelify Sans','Noto Sans SC',monospace;--body:'Onest','Noto Sans SC',system-ui,sans-serif;--disp:'Unbounded','Noto Sans SC',sans-serif;color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html,body{height:100%;overflow:hidden;background:#2F5E28;font-family:var(--body);color:var(--ink);-webkit-tap-highlight-color:transparent}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
+.hud{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:8px;padding:10px 14px;pointer-events:none}
+.hud>*{pointer-events:auto}
+.chip{background:var(--paper);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:6px 12px;font:700 14px var(--px);text-decoration:none;color:var(--ink);white-space:nowrap;cursor:pointer}
+.chip:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.chip.snd{min-width:40px;text-align:center}.chip.snd.off{opacity:.55;text-decoration:line-through}
+.ttl{font:800 14px var(--disp);letter-spacing:-.02em;cursor:default}
+.ttl span{color:var(--hu)}
+.hud .chip{flex:none}.hud .quest{flex:0 1 440px;margin-left:auto;text-align:left;overflow:hidden;text-overflow:ellipsis;font:600 13px var(--body)}
+.quest b{font:700 14px var(--px);color:var(--hu);margin-right:4px}
+.act{position:fixed;z-index:6;left:50%;bottom:24px;transform:translateX(-50%);display:none;font:700 17px var(--px);background:var(--hu);color:#fff;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:12px 20px;cursor:pointer;white-space:nowrap}
+.act.on{display:block;animation:bob .7s steps(2) infinite}
+.act small{font:500 12px var(--body);opacity:.85;margin-left:8px}
+@keyframes bob{50%{transform:translate(-50%,-3px)}}
+.pad{position:fixed;left:14px;bottom:18px;z-index:6;display:none;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,58px);gap:4px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pad button{font:700 22px var(--px);background:var(--paper);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);color:var(--ink);touch-action:none}
+.pad button.on{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink);background:#fff}
+.pad [data-d=up]{grid-area:1/2}.pad [data-d=left]{grid-area:2/1}.pad [data-d=right]{grid-area:2/3}.pad [data-d=down]{grid-area:3/2}
+@media (pointer:coarse),(max-width:820px){.pad{display:grid}.act{left:auto;right:14px;bottom:18px;transform:none;padding:16px 18px;max-width:calc(100vw - 220px);overflow:hidden;text-overflow:ellipsis}.act.on{animation:none}.act small{display:none}}
+.dlg{position:fixed;left:50%;bottom:22px;z-index:15;width:min(640px,calc(100vw - 20px));transform:translate(-50%,160%);transition:transform .3s;background:var(--paper);border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);display:flex;gap:14px;padding:14px 16px;align-items:flex-start;cursor:pointer;user-select:none}
+.dlg.on{transform:translate(-50%,0)}
+.face{flex:none;width:48px;height:44px;background:var(--ai);border:3px solid var(--ink);position:relative;margin-top:2px}
+.face:before,.face:after{content:'';position:absolute;top:11px;width:9px;height:9px;background:#fff}
+.face:before{left:8px}.face:after{right:8px}
+.dlg b{display:block;font:700 13px var(--px);color:var(--ai);margin-bottom:3px}
+.dlg p{font:500 16px/1.45 var(--body);min-height:46px}
+.nx{align-self:flex-end;font:700 15px var(--px);color:var(--hu);white-space:nowrap;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+.modal{position:fixed;inset:0;z-index:20;background:rgba(17,17,15,.45);display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;pointer-events:none;transition:opacity .25s}
+.modal.on{opacity:1;pointer-events:auto}
+.card{position:relative;background:var(--paper);width:min(640px,100%);max-height:88svh;overflow:auto;border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:26px;transform:translateY(16px);transition:transform .3s}
+.modal.on .card{transform:none}
+.card .x{position:absolute;top:12px;right:12px;width:40px;height:40px;border:2px solid var(--ink);background:#fff;font:700 18px var(--px);cursor:pointer}
+.band{display:inline-block;font:700 13px var(--px);color:#fff;padding:3px 10px;margin-bottom:10px}
+.card h2{font:800 clamp(24px,4vw,34px)/1.05 var(--disp);letter-spacing:-.03em;margin-bottom:10px;padding-right:40px}
+.card p{font-size:16px;line-height:1.55;margin-bottom:12px}
+.card .mute{color:var(--mute);font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.btn{font:600 15px var(--body);background:var(--ink);color:var(--paper);border:2px solid var(--ink);padding:12px 18px;cursor:pointer;text-decoration:none;display:inline-block;box-shadow:3px 3px 0 var(--hu)}
+.btn.g{background:transparent;color:var(--ink);box-shadow:none}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.stats div{background:#fff;border:2px solid var(--ink);padding:10px}
+.stats b{display:block;font:800 20px var(--disp)}
+.stats span{font-size:12px;color:var(--mute)}
+.chips span{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--ink);background:#fff;padding:3px 10px;margin:0 6px 6px 0;font-size:14px;font-weight:500}
+.chips i{width:9px;height:9px}
+.list{border-top:2px solid var(--ink);margin:14px 0}
+.list>div{padding:12px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center}
+.list b{font-weight:700}
+.list small{grid-column:1;color:var(--mute);font-size:14px}
+.list .btn{grid-row:1/3;grid-column:2;padding:9px 12px;font-size:14px}
+.ql>div{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.ql i{flex:none;width:26px;height:26px;border:2px solid var(--ink);font:700 15px/22px var(--px);text-align:center;font-style:normal;background:#fff}
+.ql .ok i{background:#1F7A3E;color:#fff}.ql .now i{background:var(--hu);color:#fff}
+.ql .ok b{text-decoration:line-through;opacity:.6}
+.ql small{display:block;color:var(--mute);font-size:14px;margin-top:2px}
+#mm{display:block;width:100%;image-rendering:pixelated;border:3px solid var(--ink);margin:12px 0;cursor:pointer;touch-action:manipulation}
+pre{white-space:pre-wrap;background:#fff;border:2px solid var(--ink);padding:12px;font:13px/1.5 ui-monospace,monospace;margin:10px 0}
+form{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+input,textarea{font:16px var(--body);padding:12px;border:2px solid var(--ink);background:#fff;outline:none}
+input:focus,textarea:focus{box-shadow:3px 3px 0 var(--ai)}
+.circle{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.circle span{font:700 14px var(--px);background:#fff;border:2px solid var(--ink);padding:4px 10px}
+.circle span.me{background:var(--hu);color:#fff}
+.cd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0}
+.cd div{background:var(--ink);color:var(--paper);text-align:center;padding:10px 4px}
+.cd b{display:block;font:700 26px var(--px)}
+.cd span{font-size:11px;opacity:.7}
+.toast{position:fixed;left:50%;top:70px;z-index:30;transform:translate(-50%,-160px);background:var(--ink);color:var(--paper);font:700 15px var(--px);padding:10px 18px;box-shadow:3px 3px 0 var(--hu);transition:transform .4s;max-width:92vw;text-align:center}
+.toast.on{transform:translate(-50%,0)}
+.sm{display:none}
+@media(max-width:600px){
+  .hud{padding:8px 10px;gap:6px}.chip{padding:5px 8px;font-size:13px}.ttl{display:none}.lg{display:none}.sm{display:inline}
+  .quest{font-size:12px}
+  .dlg{bottom:10px;padding:12px}.dlg p{font-size:15px}.face{width:40px;height:38px}.face:before,.face:after{top:9px;width:8px;height:8px}
+  .modal{align-items:flex-end;padding:0}
+  .card{max-height:90svh;padding:22px 18px;box-shadow:none;border-width:3px 0 0}
+  .stats b{font-size:17px}
+  .list>div{grid-template-columns:1fr}.list .btn{grid-row:auto;grid-column:1;justify-self:start}
+}
+@media(prefers-reduced-motion:reduce){.act.on,.nx{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="AI 村庄地图"></canvas>
+<header class="hud">
+  <a class="chip" id="back" href="#"><span class="lg">← SI Hub</span><span class="sm">←</span></a>
+  <div class="chip ttl">AI <span>村庄</span></div>
+  <button class="chip quest" id="qbtn"><b>!</b><span id="qt"></span></button>
+  <a class="chip" href="index.html" lang="ru">RU</a>
+  <button class="chip" id="mapb">地图</button>
+  <button class="chip snd" id="sndb" aria-label="音乐和音效" aria-pressed="true">♪</button>
+</header>
+<button class="act" id="act">▲ 进入<small>Enter</small></button>
+<div class="pad" id="pad"><button data-d="up" aria-label="上">▲</button><button data-d="left" aria-label="左">◀</button><button data-d="right" aria-label="右">▶</button><button data-d="down" aria-label="下">▼</button></div>
+<div class="dlg" id="dlg" role="dialog" aria-live="polite"><i class="face"></i><div style="flex:1"><b>机器人 · 向导</b><p id="dt"></p></div><span class="nx">继续 ▸</span></div>
+<div class="modal" id="modal"><div class="card" id="card"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+/* Ссылки: сайт SI Hub и Telegram организаторов ('https://t.me/...'; пусто — кнопка скрыта) */
+const SITE='../zh.html';
+const TG='';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function ease(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2}
+$('#back').href=SITE;
+/* ---------- SOUND: всё синтезируется в браузере, без файлов ---------- */
+const SND={c:null,on:store.get('aiv_snd')!=='0',m:null,fx:null,mus:null,nb:null,step:0,next:0};
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+const sOK=()=>SND.c&&SND.on&&SND.c.state==='running';
+const now=()=>SND.c.currentTime;
+function sndInit(){if(SND.c){if(SND.c.state==='suspended')SND.c.resume();return}
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  const c=SND.c=new AC();SND.m=c.createGain();SND.m.gain.value=SND.on?1:0;SND.m.connect(c.destination);
+  SND.fx=c.createGain();SND.fx.gain.value=.5;SND.fx.connect(SND.m);
+  const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2200;lp.connect(SND.m);
+  SND.mus=c.createGain();SND.mus.gain.value=.2;SND.mus.connect(lp);
+  const b=c.createBuffer(1,c.sampleRate*.5|0,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;SND.nb=b;
+  SND.next=c.currentTime+.15;setInterval(sched,90)}
+function tone(f,t,d,type,v,out,f2){const c=SND.c,o=c.createOscillator(),g=c.createGain();o.type=type||'square';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v||.1,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(out||SND.fx);o.start(t);o.stop(t+d+.03)}
+function noise(t,d,v,freq,type,out){const c=SND.c,src=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();src.buffer=SND.nb;f.type=type||'bandpass';f.frequency.value=freq||3000;
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);src.connect(f);f.connect(g);g.connect(out||SND.fx);src.start(t,Math.random()*.3);src.stop(t+d+.03)}
+/* Музыка: тёплый чиптюн в ля-миноре, 4 такта Am–F–C–G, на каждом втором круге мелодия уходит на октаву выше */
+const MEL=[69,0,72,0,76,0,74,72,69,0,0,0,67,0,69,0, 72,0,74,0,77,0,76,74,72,0,0,0,69,0,0,0, 76,0,79,0,76,74,72,0,74,0,76,0,72,0,0,0, 74,0,72,0,71,0,67,0,69,0,0,0,0,0,0,0];
+const ROOT=[45,41,48,43],CH=[[0,3,7],[0,4,7],[0,4,7],[0,4,7]],SPB=60/92/4;
+function sched(){const c=SND.c;if(!c)return;if(!SND.on||document.hidden||c.state!=='running'){SND.next=c.currentTime+.15;return}
+  while(SND.next<c.currentTime+.3){const st=SND.step%64,t=SND.next,bar=st>>4,r=ROOT[bar],up=(SND.step>>6)%2;
+    const m=MEL[st];if(m){tone(mtof(m+(up?12:0)),t,SPB*1.8,'square',up?.06:.08,SND.mus);if(up)tone(mtof(m),t,SPB*1.6,'triangle',.07,SND.mus)}
+    if(st%4===0)tone(mtof(r),t,SPB*3.4,'triangle',.3,SND.mus);
+    if(st%4===2)tone(mtof(r+7),t,SPB*1.4,'triangle',.16,SND.mus);
+    if(st%16===0)CH[bar].forEach(k=>tone(mtof(r+24+k),t,SPB*14,'triangle',.035,SND.mus));
+    if(st%8===4)noise(t,.05,.06,6500,'highpass',SND.mus);
+    SND.step++;SND.next+=SPB}}
+const SFX={
+  step(){if(sOK())noise(now(),.045,.07,pl.steps%2?900:650)},
+  door(){if(!sOK())return;const t=now();[72,76,79,84].forEach((m,i)=>tone(mtof(m),t+i*.055,.18,'square',.1))},
+  close(){if(!sOK())return;const t=now();[79,72].forEach((m,i)=>tone(mtof(m),t+i*.06,.12,'square',.07))},
+  blip(){if(sOK())tone(mtof(82+(Math.random()*6|0)),now(),.035,'square',.035)},
+  no(){if(!sOK())return;const t=now();tone(150,t,.16,'square',.1,0,95);tone(120,t+.13,.22,'square',.09,0,75)},
+  quest(){if(!sOK())return;const t=now();[[72,0],[76,.09],[79,.18],[84,.27]].forEach(([m,d])=>{tone(mtof(m),t+d,d<.25?.14:.6,'square',.1);tone(mtof(m-12),t+d,d<.25?.14:.6,'triangle',.12)})},
+  gate(){if(!sOK())return;const t=now();noise(t,.5,.18,260,'lowpass');[84,88,91,96].forEach((m,i)=>tone(mtof(m),t+.25+i*.1,.7,'triangle',.12))},
+  pop(){if(sOK())tone(520,now(),.09,'square',.05,0,980)},
+  click(){if(sOK())tone(1100,now(),.03,'square',.045)},
+  crackle(v){if(sOK())noise(now(),.02+Math.random()*.04,.16*v,1400+Math.random()*2800)},
+  win(){if(!sOK())return;const t=now();[72,76,79,84,79,84,88,91].forEach((m,i)=>{tone(mtof(m),t+i*.11,i===7?.9:.16,'square',.09);tone(mtof(m-12),t+i*.11,i===7?.9:.16,'triangle',.12)})}
+};
+function sndBtn(){const b=$('#sndb');b.classList.toggle('off',!SND.on);b.setAttribute('aria-pressed',SND.on?'true':'false');b.title=SND.on?'关闭音乐和音效':'打开音乐和音效'}
+sndBtn();
+$('#sndb').addEventListener('click',()=>{SND.on=!SND.on;store.set('aiv_snd',SND.on?'1':'0');sndInit();if(SND.m)SND.m.gain.setTargetAtTime(SND.on?1:0,SND.c.currentTime,.05);sndBtn();SFX.click()});
+addEventListener('pointerdown',sndInit,true);addEventListener('keydown',sndInit,true);
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),3000)}
+
+/* ---------- MAP: площадь в центре, районы вокруг ---------- */
+const MW=40,MH=27;
+const ST=[
+ {id:'fire',name:'篝火',desc:'围圈相识',c:'#FF5B1F',x:19,y:14,w:2,h:2},
+ {id:'amph',name:'圆形剧场',desc:'每周六集会',c:'#8E6B3E',x:14,y:2,w:12,h:7},
+ {id:'egin',name:'EGIN',desc:'农田无人机',c:'#1F7A3E',x:2,y:12,w:5,h:4},
+ {id:'juu',name:'JUU',desc:'上门洗车',c:'#2B44FF',x:8,y:12,w:5,h:4},
+ {id:'ustaz',name:'USTAZ',desc:'乡村 AI 兴趣小组',c:'#FF5B1F',x:1,y:20,w:5,h:4},
+ {id:'plot',name:'+ 你的房子',desc:'空地',c:'#11110F',x:7,y:20,w:5,h:4},
+ {id:'hire',name:'智能体',desc:'雇用 AI 智能体',c:'#0E9AA7',x:13,y:20,w:5,h:4},
+ {id:'jobs',name:'招聘',desc:'公告板',c:'#B8860B',x:22,y:22,w:4,h:2},
+ {id:'lab',name:'AGENT LAB',desc:'AI 智能体学校',c:'#6C3BFF',x:27,y:12,w:5,h:4},
+ {id:'kitchen',name:'厨房',desc:'提示词食谱',c:'#C2452D',x:33,y:12,w:5,h:4},
+ {id:'hack',name:'SI HACK',desc:'有奖黑客松',c:'#C2185B',x:28,y:4,w:6,h:4},
+ {id:'cottage',name:'SI COTTAGE',desc:'别墅真人秀',c:'#0E9AA7',x:34,y:4,w:5,h:4},
+ {id:'chat',name:'SI CLUB',desc:'封闭群聊',c:'#11110F',x:32,y:21,w:5,h:4}
+];
+ST.forEach(s=>{s.dx=s.x+Math.floor(s.w/2);s.dy=s.y+s.h});
+const byId=id=>ST.find(s=>s.id===id);
+const Q=[
+ {t:'在篝火旁认识大家',d:'篝火在广场中央：走过去，按“进入”。',ids:['fire']},
+ {t:'逛遍项目街',d:'广场左侧：EGIN、JUU 和 USTAZ。',ids:['egin','juu','ustaz']},
+ {t:'去 SI CLUB 看看',d:'俱乐部在右下方，围栏后面。',ids:['chat']},
+ {t:'学习区',d:'广场右侧：AGENT LAB 和提示词厨房。',ids:['lab','kitchen']},
+ {t:'集会',d:'北边的圆形剧场：看看什么时候聚会。',ids:['amph']},
+ {t:'市场',d:'下方路边：雇用 AI 智能体和招聘。',ids:['hire','jobs']},
+ {t:'黑客松和真人秀',d:'东北方，圆形剧场后面：SI HACK 和 SI COTTAGE。',ids:['hack','cottage']},
+ {t:'建造你的房子',d:'项目街上的空地。',ids:['plot']}
+];
+const POSTS=[{x:13,y:16,t:'← 项目',q:1},{x:26,y:16,t:'学习 →',q:3},{x:21,y:10,t:'↑ 集会',q:4},{x:21,y:20,t:'↓ 市场',q:5},{x:29,y:23,t:'SI CLUB →',q:2},{x:23,y:10,t:'活动 ↗',q:6}];
+const LABELS=[['项目街',7,18],['学习区',32.5,18],['集会',20,5.5],['市场',20,26],['SI CLUB',35,20.3],['黑客松和真人秀',33.5,2.4]];
+const NPCS=[
+ {n:'艾达尔',c:'#2B44FF',k:'#2A1E17',x:6,y:18,say:['今天无人机巡航了 300 公顷！','我们还在找一名飞手。']},
+ {n:'阿莉娅',c:'#1F7A3E',k:'#4A2A1A',long:1,x:12,y:17,say:['JUU 25 分钟洗好一辆车。','需要前端工程师，快来！']},
+ {n:'让娜',c:'#9B51E0',k:'#1E1410',long:1,x:6,y:25,say:['村里的孩子做了公交机器人。','Сәлем！想来带兴趣小组吗？']},
+ {n:'叶尔兰',c:'#11110F',k:'#3A2A1C',x:31,y:18,say:['智能体就是会行动的 AI。','AGENT LAB 新一期即将开课。']},
+ {n:'达伦',c:'#FF5B1F',k:'#2A1E17',x:18,y:24,say:['企业需要智能体？进来看看。','公告板上有新职位。']},
+ {n:'艾格丽姆',c:'#C2452D',k:'#2A1E17',long:1,x:17,y:10,say:['周六 11:00 在这里集合。','来参加演示日吧！']}
+];
+const G=[...Array(MH)].map(()=>Array(MW).fill(0));   // 0 трава 1 дорога 2 площадь 3 вода
+const B=[...Array(MH)].map(()=>Array(MW).fill(0));   // 0 свободно 1 занято 2 дерево 3 забор
+const hash=(x,y,k=0)=>{let h=(x*374761393+y*668265263+k*2147483647)|0;h=(h^(h>>>13))*1274126177|0;return ((h^(h>>>16))>>>0)/4294967296};
+for(let x=1;x<=38;x++)G[17][x]=G[18][x]=1;
+for(let y=9;y<=25;y++)G[y][19]=G[y][20]=1;
+for(let x=1;x<=29;x++)G[24][x]=G[25][x]=1;
+for(let x=21;x<=37;x++)G[9][x]=1;G[8][31]=G[8][36]=1;
+for(let y=11;y<=20;y++)for(let x=13;x<=26;x++)if((x-19.5)**2/27+(y-15.5)**2/13<=1)G[y][x]=2;
+ST.forEach(s=>{for(let y=s.y;y<s.y+s.h;y++)for(let x=s.x;x<s.x+s.w;x++)B[y][x]=1;if(s.dy===16&&s.id!=='fire')G[16][s.dx]=1});
+G[24][30]=G[25][30]=G[24][31]=1;for(let x=31;x<=34;x++)G[25][x]=1;
+for(let y=20;y<=26;y++){B[y][30]=3;B[y][39]=3}for(let x=30;x<=39;x++){B[20][x]=3;B[26][x]=3}
+B[24][30]=B[25][30]=0;
+for(let y=2;y<=8;y++)for(let x=1;x<=10;x++)if((x-5.5)**2/12+(y-5)**2/5<=1){G[y][x]=3;B[y][x]=1}
+POSTS.forEach(p=>B[p.y][p.x]=1);
+const near=(x,y)=>ST.some(s=>x>=s.x-1&&x<=s.x+s.w&&y>=s.y-1&&y<=s.dy)||NPCS.some(n=>Math.abs(n.x-x)+Math.abs(n.y-y)<=2)||POSTS.some(p=>Math.abs(p.x-x)<=1&&Math.abs(p.y-y)<=1);
+for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){if(G[y][x]||B[y][x]||near(x,y)||(x>=30&&y>=20))continue;
+  const edge=x===0||y===0||y===MH-1||x===MW-1;if(hash(x,y)<(edge?.55:.2))B[y][x]=2}
+const isGate=(x,y)=>x===30&&(y===24||y===25);
+
+/* ---------- STATE ---------- */
+let visited=new Set(JSON.parse(store.get('aiv2_v')||'[]'));
+const qDone=q=>q.ids.every(i=>visited.has(i));
+const curQi=()=>Q.findIndex(q=>!qDone(q));
+const unlocked=()=>qDone(Q[1]);
+const targets=()=>{const c=curQi();return c<0?[]:Q[c].ids.filter(i=>!visited.has(i))};
+const walk=(x,y)=>x>=0&&y>=0&&x<MW&&y<MH&&!B[y][x]&&(!isGate(x,y)||unlocked());
+const doorAt=(x,y)=>ST.find(s=>s.dx===x&&s.dy===y);
+const pl={tx:20,ty:19,fx:20,fy:19,t:0,moving:false,dir:'up',steps:0};
+NPCS.forEach(n=>Object.assign(n,{tx:n.x,ty:n.y,fx:n.x,fy:n.y,t:0,moving:false,dir:'down',steps:0,next:1500+Math.random()*3000}));
+let held=[],path=[],autoOpen=null,modalOn=false,trail=[{x:20,y:20}],bot={x:0,y:0},botInit=false,celebrated=store.get('aiv2_done')==='1',pend=null;
+function updHud(){const c=curQi();if(c<0){$('#qt').textContent='整个村庄已解锁 ✓';return}const q=Q[c],n=q.ids.filter(i=>visited.has(i)).length;$('#qt').textContent=`${q.t}${q.ids.length>1?` · ${n}/${q.ids.length}`:''}`}
+updHud();
+
+/* ---------- CANVAS ---------- */
+const cv=$('#cv'),ctx=cv.getContext('2d');const pp={x:0,y:0};let T=32,P=2,dpr=1,VW=0,VH=0,camX=0,camY=0,Z=1;
+const intro={on:true,t0:null,skip:false};
+function resize(){dpr=Math.min(devicePixelRatio||1,2);VW=innerWidth;VH=innerHeight;T=VW<600?32:48;P=T/16;cv.width=VW*dpr;cv.height=VH*dpr;ctx.imageSmoothingEnabled=false;if(!intro.on)snapCam()}
+const fr=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x-camX),Math.round(y-camY),Math.round(w),Math.round(h))};
+function spr(rows,pal,x,y,flip){rows.forEach((r,j)=>{for(let i=0;i<r.length;i++){const c=pal[r[i]];if(c)fr(x+(flip?r.length-1-i:i)*P,y+j*P,P,P,c)}})}
+function txt(t,x,y,font,c,al='center'){ctx.font=font;ctx.fillStyle=c;ctx.textAlign=al;ctx.textBaseline='middle';ctx.fillText(t,Math.round(x-camX),Math.round(y-camY))}
+
+const BODY=[".oooooooo.","soooooooos","soooooooos","..oooooo..","..bbbbbb.."];
+const BS=["..oooooo..","..oooooo..","..oosooo..","..oooooo..","..bbbbbb.."];
+const HEAD={d:["...kkkk...","..kkkkkk..","..kssssk..","..sesses..","..ssssss..","...ssss..."],u:["...kkkk...","..kkkkkk..","..kkkkkk..","..kkkkkk..","..skkkks..","...ssss..."],s:["...kkkk...","..kkkkkk..","..kkssss..","..ksssse..","...sssss..","....sss..."]};
+const HEADL={d:["..kkkkkk..",".kkkkkkkk.",".kssssssk.",".ksessesk.",".kssssssk.",".k.ssss.k."],u:["..kkkkkk..",".kkkkkkkk.",".kkkkkkkk.",".kkkkkkkk.",".kkkkkkkk.",".kk....kk."],s:["..kkkkk...",".kkkkkkk..",".kkkssss..",".kksssse..",".kkssss...",".kk.sss..."]};
+const LEG={i:["..bb..bb..","..bb..bb..","..ww..ww.."],a:["..bb..bb..","..ww..bb..","......ww.."],b:["..bb..bb..","..bb..ww..","..ww......"],si:["...bbbb...","...bbbb...","...wwww..."],sw:["..bb..bb..",".bb....bb.",".ww....ww."]};
+const BOT=["...kk...","..kkkk..","bbbbbbbb","bwwbbwwb","bbbbbbbb",".bbbbbb.","..k..k.."];
+const PPAL={k:'#2A1E17',s:'#E8B48A',e:'#11110F',o:'#FF5B1F',b:'#2B44FF',w:'#F4EEE0'};
+NPCS.forEach((n,i)=>n.pal={k:n.k,s:['#E8B48A','#D9A074','#C98C62'][i%3],e:'#11110F',o:n.c,b:'#2B2B28',w:'#F4EEE0'});
+function person(x,y,st,pal,long){const flip=st.dir==='left',side=st.dir==='left'||st.dir==='right',w=st.moving?(st.steps%2?1:2):0,H=long?HEADL:HEAD;
+  const head=st.dir==='up'?H.u:side?H.s:H.d,body=side?BS:BODY,leg=side?(w?LEG.sw:LEG.si):(w===1?LEG.a:w===2?LEG.b:LEG.i);
+  fr(x+3*P,y+T-2*P,10*P,2*P,'rgba(0,0,0,.2)');spr(head.concat(body,leg),pal,x+3*P,y+T-15*P-(w===1?P:0),flip)}
+
+/* ---------- DRAW ---------- */
+function tile(x,y){const X=x*T,Y=y*T,g=G[y][x],r=hash(x,y,1);
+  if(g===1){fr(X,Y,T,T,'#E6D5A8');if(r<.5)fr(X+(r*12|0)*P,Y+(hash(x,y,2)*12|0)*P,2*P,P,'#D3BF8C');return}
+  if(g===2){fr(X,Y,T,T,'#D9D2BE');fr(X,Y,T,P,'#C9C1A8');fr(X,Y,P,T,'#C9C1A8');return}
+  if(g===3){fr(X,Y,T,T,'#5BA3D9');const t=performance.now()/600;fr(X+((x*5+t*2)%12|0)*P,Y+6*P,4*P,P,'#8CC4EC');if(r>.85)fr(X+5*P,Y+5*P,6*P,5*P,'#4E9A4A');return}
+  fr(X,Y,T,T,'#8DBB6A');fr(X+(r*13|0)*P,Y+(hash(x,y,3)*13|0)*P,P,2*P,'#7AA85A');fr(X+(hash(x,y,4)*13|0)*P,Y+(hash(x,y,5)*13|0)*P,P,2*P,'#7AA85A');
+  if(r>.92&&!B[y][x]){const c=['#FFD54A','#FF8FA3','#fff'][(r*100|0)%3];fr(X+6*P,Y+6*P,2*P,2*P,c);fr(X+7*P,Y+8*P,P,2*P,'#5E8F3E')}}
+function tree(x,y){const X=x*T,Y=y*T;fr(X+2*P,Y+14*P,12*P,2*P,'rgba(0,0,0,.18)');fr(X+6*P,Y+9*P,4*P,6*P,'#7A5A33');
+  const c=hash(x,y,9)>.5?['#4E8B3A','#6FAE4E','#3B6E2C']:['#3F7F3A','#5FA04A','#2F5E28'];
+  fr(X+4*P,Y-8*P,8*P,2*P,c[0]);fr(X+2*P,Y-6*P,12*P,2*P,c[0]);fr(X+P,Y-4*P,14*P,9*P,c[0]);fr(X+2*P,Y+5*P,12*P,2*P,c[2]);fr(X+4*P,Y+7*P,8*P,P,c[2]);
+  fr(X+4*P,Y-6*P,4*P,2*P,c[1]);fr(X+3*P,Y-4*P,3*P,3*P,c[1])}
+function fence(x,y){const X=x*T,Y=y*T,h=(B[y][x-1]===3||B[y][x+1]===3)&&!(B[y-1]&&B[y-1][x]===3&&B[y+1]&&B[y+1][x]===3);
+  if(h){fr(X,Y+5*P,T,2*P,'#A9835A');fr(X,Y+10*P,T,2*P,'#A9835A')}else fr(X+7*P,Y,2*P,T,'#A9835A');
+  fr(X+6*P,Y+2*P,4*P,13*P,'#7A5A33');fr(X+6*P,Y+2*P,4*P,P,'#A9835A')}
+function gate(){const X=30*T,Y=24*T,o=unlocked();
+  if(!o){fr(X+3*P,Y,10*P,2*T,'#8A6234');for(let i=1;i<4;i++)fr(X+3*P,Y+i*8*P,10*P,P,'#6B4A2B');fr(X+5*P,Y+T-4*P,6*P,6*P,'#FFD54A');fr(X+6*P,Y+T-7*P,4*P,3*P,'#11110F');fr(X+7*P,Y+T-6*P,2*P,2*P,'#FFD54A');fr(X+7*P,Y+T-P,2*P,2*P,'#11110F')}
+  else{fr(X+P,Y-2*P,3*P,5*P,'#7A5A33');fr(X+P,Y+2*T-3*P,3*P,5*P,'#7A5A33');fr(X+4*P,Y-P,8*P,2*P,'#8A6234')}}
+function post(p){const X=p.x*T,Y=p.y*T,lit=qDone(Q[p.q]),locked=p.q===2&&!unlocked();const t=locked?'SI CLUB · 未开放':p.t;
+  fr(X+5*P,Y+14*P,6*P,2*P,'rgba(0,0,0,.2)');fr(X+7*P,Y-6*P,2*P,21*P,'#6B4A2B');
+  const f=`700 ${T<40?12:15}px "Pixelify Sans"`;ctx.font=f;const w=ctx.measureText(t).width+12,h=T<40?18:22,by=Y-6*P-h;
+  fr(X+T/2-w/2,by,w,h,'#7A5A33');fr(X+T/2-w/2+2,by+2,w-4,h-4,'#C4935A');txt(t,X+T/2,by+h/2+1,f,'#2A1E17');
+  if(lit){ctx.fillStyle='rgba(255,213,74,.28)';ctx.fillRect(Math.round(X+T/2-7*P-camX),Math.round(by-12*P-camY),14*P,12*P)}
+  fr(X+6*P,by-6*P,4*P,5*P,'#11110F');fr(X+7*P,by-5*P,2*P,3*P,lit?'#FFD54A':'#55534B')}
+const dk='rgba(0,0,0,.14)';
+function house(s,wall,roof,trim,door,lit){const bx=s.x*T,by=s.y*T,BW=s.w*T,BH=s.h*T,fh=Math.round(BH*.45/P)*P,rh=BH-fh;
+  fr(bx+2*P,by+BH,BW,3*P,'rgba(0,0,0,.18)');
+  fr(bx,by+2*P,BW,rh,roof);for(let i=by+4*P;i<by+rh;i+=4*P)fr(bx,i,BW,P,dk);fr(bx,by+2*P,BW,P,'rgba(255,255,255,.25)');
+  fr(bx-P,by+rh-P,BW+2*P,3*P,trim);
+  fr(bx,by+BH-fh+2*P,BW,fh-2*P,wall);fr(bx,by+BH-2*P,BW,2*P,dk);
+  for(let c=s.x;c<s.x+s.w;c++)if(c!==s.dx)fr(c*T+4*P,by+BH-fh+5*P,8*P,6*P,lit?'#FFD54A':'#3A3F55'),fr(c*T+4*P,by+BH-fh+8*P,8*P,P,'rgba(0,0,0,.2)');
+  const dh=Math.round(fh*.75/P)*P;fr(s.dx*T+4*P,by+BH-dh,8*P,dh,door);fr(s.dx*T+10*P,by+BH-dh/2,P,P,'#FFD54A');
+  return {bx,by,BW,BH,fh,rh}}
+const DRAW={
+ fire(s,n){const X=s.x*T,Y=s.y*T;
+   ctx.fillStyle='rgba(255,150,50,.12)';ctx.fillRect(Math.round(X-T-camX),Math.round(Y-T-camY),4*T,4*T);
+   [[-1,0],[2,0],[-1,1],[2,1],[0,-1],[1,-1]].forEach(([a,b])=>{fr(X+a*T+3*P,Y+b*T+6*P,10*P,4*P,'#8E6B3E');fr(X+a*T+3*P,Y+b*T+6*P,10*P,P,'#A9835A')});
+   fr(X+2*P,Y+2*P,2*T-4*P,2*T-4*P,'#7A7468');fr(X+4*P,Y+4*P,2*T-8*P,2*T-8*P,'#3A2A1C');
+   fr(X+6*P,Y+18*P,20*P,3*P,'#7A5A33');fr(X+8*P,Y+12*P,3*P,14*P,'#6B4A2B');fr(X+21*P,Y+12*P,3*P,14*P,'#6B4A2B');
+   const f=Math.sin(n/120)>0,g=Math.sin(n/90+1)>0;
+   fr(X+10*P,Y+(f?6:8)*P,12*P,14*P,'#FF5B1F');fr(X+12*P,Y+(g?3:5)*P,8*P,10*P,'#FFB020');fr(X+14*P,Y+(f?2:4)*P,4*P,6*P,'#FFE680');
+   for(let i=0;i<3;i++){const t=(n/700+i/3)%1;fr(X+(12+i*4+Math.sin(n/200+i)*2)*P,Y-t*24*P,P,P,`rgba(255,${180-i*40},60,${1-t})`)}},
+ amph(s,n,v){const bx=s.x*T,by=s.y*T,BW=s.w*T,BH=s.h*T;fr(bx+2*P,by+BH,BW,3*P,'rgba(0,0,0,.15)');fr(bx,by,BW,BH,'#CFC6AE');fr(bx,by,BW,P,'#B5AB90');
+   const cols=['#FF5B1F','#2B44FF','#1F7A3E','#6C3BFF','#C2452D','#0E9AA7','#FFD54A'];
+   for(let r=0;r<5;r++){const w=BW-r*T*1.2-4*P,x=bx+(BW-w)/2,y=by+4*P+r*9*P;fr(x,y,w,6*P,'#B9A27E');fr(x,y+5*P,w,P,'#8E7A58');fr(x,y,w,P,'#D8C6A0');
+     const cnt=Math.max(1,v?Math.floor(w/(1.6*T)):Math.floor(w/(4*T)));for(let i=0;i<cnt;i++){const hx=x+T*.6+i*(w-1.6*T)/Math.max(1,cnt-1);fr(hx,y-P,3*P,3*P,cols[(i+r)%7]);fr(hx,y+2*P,3*P,2*P,'#E8B48A')}}
+   const sw=BW*.46,sx=bx+(BW-sw)/2,sh=18*P,sy=by+BH-sh;fr(sx,sy,sw,sh,'#A0743F');for(let y=sy+3*P;y<sy+sh;y+=4*P)fr(sx,y,sw,P,'#8A6234');
+   fr(sx+4*P,sy-9*P,sw-8*P,8*P,'#2B44FF');fr(sx+4*P,sy-2*P,sw-8*P,P,'#1B2FB0');txt('AI + HUMAN = SI',sx+sw/2,sy-5*P,`700 ${T<40?9:13}px "Pixelify Sans"`,'#fff');
+   for(const fx of [bx+2*P,bx+BW-4*P]){fr(fx,by-16*P,2*P,20*P,'#6B4A2B');const wv=Math.round(Math.sin(n/220+fx)*1.5)*P;fr(fx+2*P,by-16*P,9*P,3*P+wv,'#FF5B1F');fr(fx+2*P,by-13*P+wv,6*P,2*P,'#2B44FF')}},
+ egin(s,n,v){const h=house(s,'#C2452D','#7A2418','#F4EEE0','#5A1E14',v);
+   const dy=Math.sin(n/300)*2*P,cx=h.bx+h.BW*.7,cy=h.by-6*P+dy;
+   ctx.fillStyle='rgba(43,68,255,.13)';ctx.beginPath();ctx.moveTo(cx-camX,cy+3*P-camY);ctx.lineTo(cx-10*P-camX,h.by+h.rh-camY);ctx.lineTo(cx+10*P-camX,h.by+h.rh-camY);ctx.fill();
+   fr(cx-6*P,cy,12*P,3*P,'#11110F');const b=(n/80|0)%2;fr(cx-9*P,cy-P,4*P,P,b?'#2B44FF':'#9AA8FF');fr(cx+5*P,cy-P,4*P,P,b?'#9AA8FF':'#2B44FF');fr(cx-P,cy+3*P,2*P,P,'#FF5B1F')},
+ juu(s,n,v){const h=house(s,'#E8ECF7','#2B44FF','#11110F','#1B1F3A',v);
+   for(let i=0;i<4;i++){const t=(n/1400+i/4)%1;fr(s.dx*T+(3+i*3)*P,h.by+h.BH-h.fh-t*14*P,2*P,2*P,`rgba(191,208,255,${1-t})`)}},
+ ustaz(s,n,v){const bx=s.x*T,by=s.y*T,BW=s.w*T,BH=s.h*T,fh=Math.round(BH*.4/P)*P;
+   fr(bx+2*P,by+BH,BW,3*P,'rgba(0,0,0,.18)');
+   const rows=8,top=by+2*P,dh=BH-fh-2*P;for(let i=0;i<rows;i++){const w=BW*(.36+.64*Math.sqrt((i+1)/rows));fr(bx+(BW-w)/2,top+i*dh/rows,w,dh/rows+1,i%2?'#E9DFC9':'#F0E7D3')}
+   fr(bx+BW/2-6*P,top-P,12*P,3*P,'#7A5A33');
+   fr(bx+2*P,by+BH-fh,BW-4*P,fh,'#F4EEE0');for(let x=bx+2*P;x<bx+BW-2*P;x+=4*P){fr(x,by+BH-fh+P,2*P,2*P,'#FF5B1F');fr(x+2*P,by+BH-fh+2*P,2*P,P,'#C2452D')}
+   for(const c of [s.x+1,s.x+s.w-2])fr(c*T+5*P,by+BH-fh+6*P,6*P,5*P,v?'#FFD54A':'#3A3F55');
+   const dh2=Math.round(fh*.8/P)*P;fr(s.dx*T+4*P,by+BH-dh2,8*P,dh2,'#FF5B1F');fr(s.dx*T+5*P,by+BH-dh2+2*P,6*P,P,'#FFD54A');fr(s.dx*T+5*P,by+BH-dh2+6*P,6*P,P,'#FFD54A')},
+ lab(s,n,v){const h=house(s,'#EDE7FF','#6C3BFF','#11110F','#4B22D6',v);const cx=h.bx+h.BW/2,y=h.by-2*P;
+   fr(cx-P,y-8*P,2*P,6*P,'#11110F');fr(cx-P,y-9*P,2*P,P,(n/400|0)%2?'#FF5B1F':'#FFD54A');
+   fr(cx-9*P,y-3*P,18*P,11*P,'#11110F');fr(cx-8*P,y-2*P,16*P,9*P,'#6C3BFF');const bl=(n%2600)<150;
+   fr(cx-5*P,y+(bl?2:P),3*P,bl?P:3*P,'#fff');fr(cx+2*P,y+(bl?2:P),3*P,bl?P:3*P,'#fff');fr(cx-3*P,y+5*P,6*P,P,'#BFD0FF')},
+ kitchen(s,n,v){const h=house(s,'#F4EEE0','#C2452D','#7A2418','#7A2418',v);
+   const ax=s.dx*T-4*P,ay=h.by+h.BH-h.fh+2*P;for(let i=0;i<6;i++)fr(ax+i*4*P,ay,4*P,3*P,i%2?'#fff':'#C2452D');
+   const cx=h.bx+h.BW-10*P;fr(cx,h.by-4*P,6*P,10*P,'#7A2418');fr(cx-P,h.by-5*P,8*P,2*P,'#5A1E14');
+   for(let i=0;i<3;i++){const t=(n/1600+i/3)%1;fr(cx+(1+Math.sin(n/500+i)*2)*P,h.by-6*P-t*18*P,(4+t*3)*P,(3+t*2)*P,`rgba(255,255,255,${.8-t*.8})`)}},
+ chat(s,n,v){const h=house(s,'#2B2B28','#11110F','#55534B','#6B2A1C',v);
+   const on=unlocked()&&(n%3000)>200;ctx.save();ctx.shadowColor='#FF5B1F';ctx.shadowBlur=on?10:0;txt('SI',h.bx+h.BW/2,h.by+h.rh-7*P,`700 ${11*P}px "Pixelify Sans"`,on?'#FF7A3D':'#5A3020');ctx.restore();
+   fr(s.dx*T-2*P,h.by+h.BH-7*P,P,7*P,'#FFD54A');fr(s.dx*T+T+P,h.by+h.BH-7*P,P,7*P,'#FFD54A')},
+ hire(s,n,v){const h=house(s,'#DDF4F5','#0E9AA7','#11110F','#0A6F78',v);
+   for(let c=s.x;c<s.x+s.w;c++)if(c!==s.dx){const x=c*T+5*P,y=h.by+h.BH-h.fh+5*P;fr(x,y,6*P,5*P,'#2B44FF');const bl=((n+c*700)%2400)<150;fr(x+P,y+2*P,P,bl?P/2:P,'#fff');fr(x+4*P,y+2*P,P,bl?P/2:P,'#fff')}},
+ jobs(s,n,v){const bx=s.x*T,by=s.y*T,BW=s.w*T,BH=s.h*T;fr(bx+2*P,by+BH,BW-4*P,2*P,'rgba(0,0,0,.18)');
+   fr(bx+3*P,by+6*P,2*P,BH-6*P,'#6B4A2B');fr(bx+BW-5*P,by+6*P,2*P,BH-6*P,'#6B4A2B');
+   fr(bx,by+2*P,BW,BH-10*P,'#A0743F');fr(bx+P,by+3*P,BW-2*P,BH-12*P,'#C4935A');
+   const cols=['#fff','#FFF3B0','#DDE6FF','#fff','#FFE0D6','#fff'];for(let i=0;i<6;i++){const x=bx+(3+i*9.5)*P,y=by+(5+(i%2)*3)*P;fr(x,y,7*P,8*P,cols[i]);fr(x+P,y+2*P,5*P,P,'#B5AB90');fr(x+P,y+4*P,4*P,P,'#B5AB90');fr(x+3*P,y,P,P,'#C2452D')}},
+ hack(s,n,v){const h=house(s,'#F7E1EA','#C2185B','#11110F','#8E1244',v);const cx=h.bx+h.BW/2,y=h.by+h.rh-10*P;
+   fr(cx-15*P,y,30*P,9*P,'#11110F');fr(cx-14*P,y+P,28*P,7*P,'#C2185B');txt('HACK',cx,y+4.5*P,`700 ${7*P}px "Pixelify Sans"`,'#fff');
+   const tx=h.bx+h.BW-14*P,ty=h.by-9*P;fr(tx,ty,8*P,5*P,'#F2B705');fr(tx-2*P,ty+P,2*P,3*P,'#F2B705');fr(tx+8*P,ty+P,2*P,3*P,'#F2B705');fr(tx+2*P,ty+P,2*P,3*P,'#FFE58A');fr(tx+3*P,ty+5*P,2*P,3*P,'#C99700');fr(tx+P,ty+8*P,6*P,2*P,'#C99700');
+   const cc=['#2B44FF','#FF5B1F','#1F7A3E','#F2B705','#9B51E0','#2B44FF'];for(let i=0;i<6;i++){const t=(n/1700+i/6)%1;fr(h.bx+(6+i*14)*P,h.by-12*P+t*18*P,2*P,2*P,cc[i])}},
+ cottage(s,n,v){const h=house(s,'#B07A45','#2F5D46','#7A5A33','#5A3A1F',true);const cx=h.bx+h.BW/2,y=h.by+h.rh-9*P;
+   fr(cx-12*P,y,24*P,8*P,'#FF2D2D');txt('LIVE',cx+2*P,y+4*P,`700 ${6*P}px "Pixelify Sans"`,'#fff');fr(cx-9*P,y+3*P,2*P,2*P,(n/500|0)%2?'#fff':'#FF2D2D');
+   const px=h.bx+6*P;fr(px,h.by-4*P,2*P,8*P,'#11110F');fr(px-4*P,h.by-9*P,10*P,6*P,'#11110F');fr(px-7*P,h.by-8*P,3*P,4*P,'#55534B');fr(px+3*P,h.by-8*P,2*P,2*P,(n/500|0)%2?'#FF2D2D':'#5A1E14')},
+ plot(s,n,v){const bx=s.x*T,by=s.y*T,BW=s.w*T,BH=s.h*T;fr(bx,by,BW,BH,'#A9C98A');
+   for(let x=bx;x<bx+BW;x+=6*P){fr(x,by,3*P,P,'#11110F');fr(x,by+BH-P,3*P,P,'#11110F')}for(let y=by;y<by+BH;y+=6*P){fr(bx,y,P,3*P,'#11110F');fr(bx+BW-P,y,P,3*P,'#11110F')}
+   const cx=bx+BW/2,cy=by+BH/2-2*P,pu=1+Math.round(Math.sin(n/300));fr(cx-2*P,cy-7*P-pu,4*P,14*P,'#11110F');fr(cx-7*P,cy-2*P-pu,14*P,4*P,'#11110F')}
+};
+const OFF={fire:()=>T*1.2,amph:()=>17*P,lab:()=>13*P,egin:()=>9*P};
+function sign(s,n){const cx=(s.x+s.w/2)*T,bottom=s.y*T-(OFF[s.id]?OFF[s.id]():3*P),v=visited.has(s.id),lock=s.id==='chat'&&!unlocked(),ga=ctx.globalAlpha;
+  const f1=`700 ${T<40?13:17}px "Pixelify Sans"`,f2=`600 ${T<40?11:13}px Onest`;ctx.font=f1;const w1=ctx.measureText(s.name).width;ctx.font=f2;const d=(v?'✓ ':'')+(lock?'逛完项目后开放':s.desc),w2=ctx.measureText(d).width;
+  const W=Math.max(w1,w2)+(T<40?16:22),h1=T<40?20:26,h2=T<40?18:22,H=h1+h2,x=cx-W/2,y=bottom-H-6;
+  const hide=pp.x+T>x&&pp.x<x+W&&pp.y+T>y&&pp.y+T-16*P<y+H+8;ctx.globalAlpha=ga*(hide?.3:1);
+  fr(x+3,y+3,W,H,'#11110F');fr(x-2,y-2,W+4,H+4,'#11110F');fr(x,y,W,h1,s.c);fr(x,y+h1,W,h2,v?'#FFF3B0':lock?'#E2DED2':'#fff');
+  txt(s.name,cx,y+h1/2+1,f1,'#fff');txt(d,cx,y+h1+h2/2,f2,'#11110F');
+  ctx.fillStyle='#11110F';ctx.beginPath();ctx.moveTo(cx-6-camX,y+H+2-camY);ctx.lineTo(cx+6-camX,y+H+2-camY);ctx.lineTo(cx-camX,y+H+8-camY);ctx.fill();ctx.globalAlpha=ga;
+  if(targets().includes(s.id)){const b=Math.round(Math.abs(Math.sin(n/260))*6),q=T<40?22:28,qy=y-q-8-b;fr(cx-q/2+3,qy+3,q,q,'#11110F');fr(cx-q/2-2,qy-2,q+4,q+4,'#11110F');fr(cx-q/2,qy,q,q,'#FFD54A');txt('!',cx,qy+q/2+1,`700 ${q-6}px "Pixelify Sans"`,'#11110F')}}
+function bubble(npc,x,y,n){const line=npc.say[(n/4500|0)%npc.say.length],f1=`700 ${T<40?11:13}px "Pixelify Sans"`,f2=`500 ${T<40?12:14}px Onest`;
+  ctx.font=f2;const w2=ctx.measureText(line).width;ctx.font=f1;const W=Math.max(w2,ctx.measureText(npc.n).width)+16,H=T<40?36:44,cx=x+T/2,by=y+T-17*P-H-8,bx=clamp(cx-W/2,camX+6,camX+VW-W-6);
+  fr(bx-2,by-2,W+4,H+4,'#11110F');fr(bx,by,W,H,'#fff');fr(cx-3,by+H,6,4,'#11110F');fr(cx-2,by+H+4,4,3,'#11110F');
+  txt(npc.n,bx+8,by+H*.28,f1,npc.c==='#11110F'?'#6C3BFF':npc.c,'left');txt(line,bx+8,by+H*.68,f2,'#11110F','left')}
+
+/* ---------- CAMERA ---------- */
+function camTarget(px,py){const mw=MW*T,mh=MH*T;const x=mw<=VW?-(VW-mw)/2:clamp(px+T/2-VW/2,0,mw-VW);const y=mh+60<=VH?-(VH-mh)/2:clamp(py+T/2-VH*.58,-58,mh-VH+8);return [x,y]}
+function snapCam(){const [x,y]=camTarget(pl.tx*T,pl.ty*T);camX=x;camY=y;Z=1}
+addEventListener('resize',resize);resize();
+
+/* ---------- NPC & MOVE ---------- */
+const STEP=150;let last=performance.now();
+const DIR={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+function blockedMsg(){SFX.no();const n=Q[1].ids.filter(i=>visited.has(i)).length;say([`SI CLUB 的大门还关着。先逛遍项目街：${n}/3。它在广场左侧。`])}
+function stepDir(d){pl.dir=d;const [ax,ay]=DIR[d],nx=pl.tx+ax,ny=pl.ty+ay;
+  if(walk(nx,ny)){pl.fx=pl.tx;pl.fy=pl.ty;pl.tx=nx;pl.ty=ny;pl.t=0;pl.moving=true;pl.steps++;SFX.step();trail.push({x:pl.fx,y:pl.fy});if(trail.length>3)trail.shift();return true}
+  if(isGate(nx,ny)){held=[];blockedMsg();return false}
+  if(d==='up'){const s=doorAt(pl.tx,pl.ty);if(s){held=[];openSt(s)}}return false}
+function bfs(tx,ty){const sx=pl.tx,sy=pl.ty;if(sx===tx&&sy===ty)return[];const prev=new Map(),q=[[sx,sy]],k=(x,y)=>y*MW+x;prev.set(k(sx,sy),null);
+  while(q.length){const [x,y]=q.shift();if(x===tx&&y===ty)break;for(const [dx,dy] of Object.values(DIR)){const nx=x+dx,ny=y+dy;if(walk(nx,ny)&&!prev.has(k(nx,ny))){prev.set(k(nx,ny),[x,y]);q.push([nx,ny])}}}
+  if(!prev.has(k(tx,ty)))return null;const out=[];let c=[tx,ty];while(c&&!(c[0]===sx&&c[1]===sy)){out.unshift(c);c=prev.get(k(c[0],c[1]))}return out}
+function goToSt(s){if(s.id==='chat'&&!unlocked()){blockedMsg();return}if(pl.tx===s.dx&&pl.ty===s.dy&&!pl.moving){openSt(s);return}const p=bfs(s.dx,s.dy);if(p){path=p;autoOpen=s;held=[]}}
+function npcUpdate(dt,n){NPCS.forEach(c=>{
+  if(c.moving){c.t+=dt;if(c.t>=STEP*1.8){c.moving=false;c.t=0}return}
+  if(Math.abs(c.tx-pl.tx)+Math.abs(c.ty-pl.ty)<=2){c.dir=Math.abs(pl.tx-c.tx)>Math.abs(pl.ty-c.ty)?(pl.tx>c.tx?'right':'left'):(pl.ty>c.ty?'down':'up');return}
+  if(n<c.next)return;c.next=n+1400+Math.random()*2600;const d=Object.keys(DIR)[Math.random()*4|0],[ax,ay]=DIR[d],nx=c.tx+ax,ny=c.ty+ay;c.dir=d;
+  if(walk(nx,ny)&&Math.abs(nx-c.x)+Math.abs(ny-c.y)<=2&&!(nx===pl.tx&&ny===pl.ty)&&!NPCS.some(o=>o!==c&&o.tx===nx&&o.ty===ny)){c.fx=c.tx;c.fy=c.ty;c.tx=nx;c.ty=ny;c.t=0;c.moving=true;c.steps++}})}
+function update(dt,n){npcUpdate(dt,n);if(sOK()&&!modalOn){const d=Math.abs(pl.tx-20)+Math.abs(pl.ty-15);if(d<8&&Math.random()<dt*.006*(1-d/8))SFX.crackle(1-d/8)}
+  if(pl.moving){pl.t+=dt;if(pl.t>=STEP){pl.moving=false;pl.t=0;
+    if(!path.length&&autoOpen&&pl.tx===autoOpen.dx&&pl.ty===autoOpen.dy){const s=autoOpen;autoOpen=null;pl.dir='up';openSt(s)}}}
+  const busy=modalOn||dOn||intro.on;
+  if(!pl.moving&&!busy){const d=held[held.length-1];
+    if(d){path=[];autoOpen=null;stepDir(d)}
+    else if(path.length){const [nx,ny]=path.shift();const d2=nx>pl.tx?'right':nx<pl.tx?'left':ny>pl.ty?'down':'up';if(!stepDir(d2)){path=[];autoOpen=null}}}
+  const s=!pl.moving&&!busy&&doorAt(pl.tx,pl.ty),a=$('#act');
+  if(s){if(a._s!==s){a._s=s;a.innerHTML=`▲ 进入：${esc(s.name)}<small>Enter</small>`}a.classList.add('on')}else{a.classList.remove('on');a._s=null}}
+
+/* ---------- RENDER ---------- */
+function render(n){
+  const k=pl.moving?pl.t/STEP:1,px=(pl.fx+(pl.tx-pl.fx)*k)*T,py=(pl.fy+(pl.ty-pl.fy)*k)*T;pp.x=px;pp.y=py;
+  const mw=MW*T,mh=MH*T,[ex,ey]=camTarget(px,py);
+  if(intro.on){if(intro.t0==null)intro.t0=n;const t=intro.skip?9999:n-intro.t0,Zf=Math.min(VW/mw,(VH-50)/mh)*.97,e=ease(clamp((t-1100)/1500,0,1));
+    Z=Zf+(1-Zf)*e;const c0x=mw/2,c0y=mh/2-22/Zf,c1x=ex+VW/2,c1y=ey+VH/2,cx=c0x+(c1x-c0x)*e,cy=c0y+(c1y-c0y)*e;camX=cx-VW/Z/2;camY=cy-VH/Z/2;
+    if(t>=2600){intro.on=false;Z=1;camX=ex;camY=ey;introDone()}}
+  else{camX+=(ex-camX)*.16;camY+=(ey-camY)*.16}
+  const vw=VW/Z,vh=VH/Z;ctx.setTransform(dpr*Z,0,0,dpr*Z,0,0);ctx.fillStyle='#2F5E28';ctx.fillRect(0,0,vw+2,vh+2);
+  const x0=Math.max(0,Math.floor(camX/T)),x1=Math.min(MW-1,Math.ceil((camX+vw)/T)),y0=Math.max(0,Math.floor(camY/T)-1),y1=Math.min(MH-1,Math.ceil((camY+vh)/T)+1);
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)tile(x,y);
+  const items=[];
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){if(B[y][x]===2)items.push([y*T+T,()=>tree(x,y)]);else if(B[y][x]===3)items.push([y*T+T*.6,()=>fence(x,y)])}
+  ST.forEach(s=>{if((s.y+s.h)*T>camY-40&&s.y*T<camY+vh+T*2)items.push([(s.y+s.h)*T-1,()=>DRAW[s.id](s,n,visited.has(s.id))])});
+  items.push([26*T,gate]);POSTS.forEach(p=>items.push([p.y*T+T,()=>post(p)]));
+  NPCS.forEach(c=>{const kk=c.moving?Math.min(1,c.t/(STEP*1.8)):1;c.px=(c.fx+(c.tx-c.fx)*kk)*T;c.py=(c.fy+(c.ty-c.fy)*kk)*T;items.push([c.py+T,()=>person(c.px,c.py,c,c.pal,c.long)])});
+  const tr=trail[0]||{x:pl.tx,y:pl.ty},tx=tr.x*T,ty=tr.y*T;if(!botInit){bot.x=tx;bot.y=ty;botInit=true}bot.x+=(tx-bot.x)*.12;bot.y+=(ty-bot.y)*.12;
+  items.push([bot.y+T-1,()=>{const by=bot.y-8*P+Math.round(Math.sin(n/250))*P;fr(bot.x+4*P,bot.y+T-2*P,8*P,2*P,'rgba(0,0,0,.15)');spr(BOT,{k:'#11110F',b:'#2B44FF',w:'#fff'},bot.x+4*P,by,false)}]);
+  items.push([py+T,()=>person(px,py,pl,PPAL,false)]);
+  items.sort((a,b)=>a[0]-b[0]).forEach(i=>i[1]());
+  if(Z>.8){ctx.globalAlpha=clamp((Z-.8)/.2,0,1);ST.forEach(s=>{if(s.y*T>camY-20&&s.y*T<camY+vh+T*3)sign(s,n)});ctx.globalAlpha=1}
+  NPCS.forEach(c=>{const nr=!intro.on&&!dOn&&Math.abs(c.tx-pl.tx)+Math.abs(c.ty-pl.ty)<=2;if(nr&&!c.wn)SFX.pop();c.wn=nr;if(nr)bubble(c,c.px,c.py,n)});
+  if(Z<.95){ctx.globalAlpha=clamp((.95-Z)/.25,0,1);const fs=Math.max(1.1*T,15/Z),fo=`800 ${fs}px Unbounded`;LABELS.forEach(([t,x,y])=>{ctx.font=fo;const w=ctx.measureText(t).width+fs;fr(x*T-w/2,y*T-fs*.8,w,fs*1.6,'rgba(17,17,15,.82)');txt(t,x*T,y*T+fs*.05,fo,'#fff')});ctx.globalAlpha=1}
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  if(!intro.on)arrow(n)}
+function arrow(n){const ts=targets();if(!ts.length)return;let best=null,bd=1e9;ts.forEach(id=>{const s=byId(id),d=Math.abs(s.dx-pl.tx)+Math.abs(s.dy-pl.ty);if(d<bd){bd=d;best=s}});
+  const sx=(best.x+best.w/2)*T-camX,sy=(best.y+best.h/2)*T-camY,m=34,top=80,bot=VH-40;if(sx>m&&sx<VW-m&&sy>top&&sy<bot)return;
+  const a=Math.atan2(sy-VH/2,sx-VW/2),ax=clamp(sx,m,VW-m),ay=clamp(sy,top,bot),p=Math.sin(n/200)*3;
+  ctx.save();ctx.translate(ax,ay);ctx.rotate(a);ctx.fillStyle='#11110F';ctx.beginPath();ctx.moveTo(18+p,0);ctx.lineTo(-8+p,-14);ctx.lineTo(-8+p,14);ctx.fill();ctx.fillStyle='#FFD54A';ctx.beginPath();ctx.moveTo(13+p,0);ctx.lineTo(-5+p,-10);ctx.lineTo(-5+p,10);ctx.fill();ctx.restore()}
+function loop(n){const dt=Math.min(60,n-last);last=n;update(dt,n);render(n);requestAnimationFrame(loop)}
+
+/* ---------- DIALOG ---------- */
+let dq=[],dOn=false,dTy=null,dDone=null;
+function say(lines,done){dq=lines.slice();dDone=done||null;dOn=true;held=[];path=[];autoOpen=null;$('#dlg').classList.add('on');nextLine()}
+function nextLine(){const l=dq.shift(),el=$('#dt');clearInterval(dTy);dTy=null;
+  if(l==null){$('#dlg').classList.remove('on');dOn=false;const f=dDone;dDone=null;f&&f();return}
+  let i=0;el.textContent='';el.dataset.full=l;dTy=setInterval(()=>{i+=2;if(i%6===0)SFX.blip();el.textContent=l.slice(0,i);if(i>=l.length){clearInterval(dTy);dTy=null}},20)}
+function advance(){if(dTy){clearInterval(dTy);dTy=null;$('#dt').textContent=$('#dt').dataset.full;return}nextLine()}
+$('#dlg').addEventListener('click',advance);
+function introDone(){
+  if(store.get('aiv2_seen')!=='1')say(['Сәлем！我是机器人，AI 村庄的向导。这里住着 SI Hub 社区：人和 AI 一起为哈萨克斯坦打造项目。',
+    '用方向键、WASD 或屏幕上的按钮移动。也可以直接点击房子——我带你过去。上方的 ♪ 按钮可以关闭音乐。',
+    '有任务的房子上方会亮起“!”，屏幕边缘的箭头会指路。第一个任务：篝火就在你正上方。走过去看看。'],()=>store.set('aiv2_seen','1'));
+  else{const c=curQi();toast(c<0?'欢迎回到村庄 ◆':`欢迎回来！任务：${Q[c].t}`)}}
+
+/* ---------- INPUT ---------- */
+const KEY={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
+addEventListener('keydown',e=>{if(intro.on){intro.skip=true;return}
+  if(modalOn){if(e.key==='Escape')closeM();return}
+  if(dOn){if(e.key==='Enter'||e.key==='Escape'||e.code==='Space'){e.preventDefault();advance()}return}
+  if(e.code==='KeyM'){openMap();return}
+  const d=KEY[e.code];if(d){e.preventDefault();if(!held.includes(d))held.push(d);return}
+  if(e.key==='Enter'||e.code==='Space'||e.code==='KeyE'){e.preventDefault();const s=doorAt(pl.tx,pl.ty);if(s&&!pl.moving)openSt(s)}});
+addEventListener('keyup',e=>{const d=KEY[e.code];if(d)held=held.filter(x=>x!==d)});
+addEventListener('blur',()=>held=[]);
+document.querySelectorAll('#pad button').forEach(b=>{const d=b.dataset.d;
+  b.addEventListener('pointerdown',e=>{e.preventDefault();if(intro.on){intro.skip=true;return}if(dOn){advance();return}b.setPointerCapture(e.pointerId);b.classList.add('on');if(!held.includes(d))held.push(d)});
+  const up=()=>{b.classList.remove('on');held=held.filter(x=>x!==d)};['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,up))});
+$('#pad').addEventListener('contextmenu',e=>e.preventDefault());
+$('#act').onclick=()=>{const s=doorAt(pl.tx,pl.ty);if(s)openSt(s)};
+$('#mapb').onclick=()=>openMap();
+$('#qbtn').onclick=()=>{if(!intro.on&&!dOn)openQuests()};
+const hitSt=(tx,ty)=>ST.find(s=>tx>=s.x&&tx<s.x+s.w&&ty>=s.y-1&&ty<s.y+s.h);
+cv.addEventListener('pointerdown',e=>{if(intro.on){intro.skip=true;return}if(dOn){advance();return}if(modalOn)return;
+  const tx=Math.floor((e.clientX/Z+camX)/T),ty=Math.floor((e.clientY/Z+camY)/T),s=hitSt(tx,ty);
+  if(s){goToSt(s);return}
+  if(isGate(tx,ty)&&!unlocked()){blockedMsg();return}
+  if(walk(tx,ty)){const p=bfs(tx,ty);if(p){path=p;autoOpen=null;held=[]}}});
+
+/* ---------- CONTENT ---------- */
+const nextSat=()=>{const d=new Date();d.setHours(11,0,0,0);let a=(6-d.getDay()+7)%7;if(a===0&&new Date()>d)a=7;d.setDate(d.getDate()+a);return d};
+const PROJ={
+ hack:{tag:'由 SI Hub 主办的黑客松。企业和乡村带来真实课题，团队在导师帮助下用 48 小时做出 AI 原型。优胜者获得奖金，并与出题方开展试点。',m:[['500万 ₸','奖金池'],['48 小时','完成原型'],['30','支团队']],team:[['努尔兰','#C2185B','组织者'],['达娜','#2B44FF','评委'],['阿尔曼','#1F7A3E','导师']]},
+ cottage:{tag:'真人秀：十位参与者在阿拉木图郊外的别墅里住 30 天，用 AI 打造自己的项目。镜头记录全过程，观众投票，决赛时向投资人路演。',m:[['10','位参与者'],['30','天'],['24/7','直播']],team:[['卡米拉','#0E9AA7','制片人'],['桑扎尔','#FF5B1F','剪辑'],['巴赫特','#9B51E0','导师']]},
+ egin:{tag:'搭载多光谱相机的无人机巡航阿拉木图州的农田，AI 模型找出病害区域、缺水地块和杂草。农户在手机上收到地图和行动方案。',m:[['12 400','公顷已监测'],['−18%','用水量'],['3','家农场']],team:[['艾达尔','#2B44FF','计算机视觉工程师'],['艾格丽姆','#FF5B1F','农艺师'],['帖木儿','#9B51E0','无人机飞手']]},
+ juu:{tag:'一辆紧凑型电动厢式车开到你的车停放的地方：办公室、家里、商场。AI 规划路线、计算用水和时间，你只需点击“洗车”。',m:[['25 分钟','每次洗车'],['15 升','用水（而非 150 升）'],['4','个城区']],team:[['达伦','#FF5B1F','物流'],['阿莉娅','#1F7A3E','产品'],['麦迪娜','#11110F','机器学习路线']]},
+ ustaz:{tag:'在乡村学校开设 AI 兴趣小组。10–16 岁的孩子用 8 周学会使用 AI，并亲手为本村做项目：公交时刻机器人、牲畜清点、水井地图。',m:[['8','个村庄'],['140','名孩子'],['23','个儿童项目']],team:[['让娜','#2B44FF','导师'],['叶尔兰','#1F7A3E','机器学习导师'],['阿塞尔','#9B51E0','课程设计']]}
+};
+const RECIPES=[
+ ['预约助手','角色 · 规则 · 回复格式','你是[企业名称]的管理员。礼貌、简短地回复客户，使用客户的语言（哈萨克语或俄语）。如果客户想预约，确认姓名、服务、日期和时间。如果不知道答案，就说会把问题转给经理。价格和服务：[列表]。'],
+ ['评价分析','数据 · 分组 · 行动','这是客户评价：[粘贴评价]。按主题分组。每个主题给出：被提到的次数、一句原话和一个具体行动。最后列出本周三个最重要的优先事项。'],
+ ['乡村课堂','主题 · 生活实例 · 练习','为乡村学校六年级设计一节 40 分钟的课，主题是[主题]。需要一个乡村生活中的例子、一个不需要网络的练习和三个检查问题。语言：哈萨克语，用简单的词。']
+];
+const AGENTS=[['前台智能体','在聊天软件里回复客户，全天候预约服务'],['仓库智能体','通过照片读取送货单，维护库存表'],['评价分析师','每周发送一次汇总：哪里受好评，哪里要改进'],['家教智能体','用哈萨克语和俄语讲解学校课程']];
+const JOBS=[['机器学习工程师 · EGIN','计算机视觉，兼职'],['导师 · USTAZ','为孩子带 AI 兴趣小组，每周 2 小时'],['前端 · JUU','洗车下单应用，项目制'],['课程作者 · USTAZ','用哈萨克语编写 AI 课程']];
+const team=t=>`<div class="chips">${t.map(x=>`<span><i style="background:${x[1]}"></i>${esc(x[0])} · ${esc(x[2])}</span>`).join('')}</div>`;
+const XB='<button class="x" data-close aria-label="关闭">✕</button>';
+const head=(s,sub)=>`${XB}<span class="band" style="background:${s.c}">${esc(s.name)}</span><span class="mute" style="margin-left:8px">${sub}</span>`;
+let cdT,copyBuf={};
+function card(html){$('#card').innerHTML=html;$('#modal').classList.add('on');modalOn=true;held=[];path=[];$('#card').scrollTop=0}
+function closeM(){if(modalOn)SFX.close();$('#modal').classList.remove('on');modalOn=false;clearInterval(cdT);
+  if(pend){const {p,g}=pend;pend=null;const L=[];if(p!=null)setTimeout(SFX.quest,150);if(g)setTimeout(SFX.gate,700);if(p!=null)L.push(`任务“${Q[p].t}”已完成 ✓`);if(g)L.push('SI CLUB 的大门打开了！俱乐部在右下方，围栏后面。');
+    const c=curQi();if(c<0&&!celebrated){L.push('你逛遍了整个村庄。是时候成为村民了！');say(L,celebrate);return}
+    if(c>=0&&p!=null)L.push(`新任务：${Q[c].t}。${Q[c].d}`);if(L.length)say(L);return}
+  if(curQi()<0&&!celebrated)setTimeout(celebrate,300)}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'||e.target.closest('[data-close]'))closeM()});
+function copyText(t,b){const ok=()=>{b.textContent='已复制 ✓'};if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok,()=>{b.textContent='请选中文本后复制'});else b.textContent='请选中文本后复制'}
+$('#card').addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b)copyText(copyBuf[b.dataset.copy],b);const go=e.target.closest('[data-go]');if(go){const v=go.dataset.go,i=v.indexOf('|');ACT[i<0?v:v.slice(0,i)](i<0?'':v.slice(i+1))}});
+function form(title,c,fields,note){card(`${XB}<span class="band" style="background:${c}">申请</span><h2>${esc(title)}</h2>${note?`<p class="mute">${note}</p>`:''}
+  <form id="rf">${fields.map(([k,l,v,area])=>area?`<textarea name="${k}" rows="3" placeholder="${esc(l)}" required>${esc(v||'')}</textarea>`:`<input name="${k}" placeholder="${esc(l)}" value="${esc(v||'')}" required maxlength="80">`).join('')}<button class="btn">完成</button></form>`);
+  $('#rf').onsubmit=e=>{e.preventDefault();const f=e.target;const msg=[title,...fields.map(([k,l])=>`${l.replace(/,.*$/,'')}: ${f[k].value.trim()}`)].join('\n');copyBuf.req=msg;
+    card(`${XB}<span class="band" style="background:${c}">完成</span><h2>申请已生成</h2><p>复制后通过 Telegram 发给 SI Hub 组织者——管理员会亲自回复。</p><pre>${esc(msg)}</pre>
+      <div class="row"><button class="btn" data-copy="req">复制</button>${TG?`<a class="btn g" href="${TG}" target="_blank" rel="noopener">打开 Telegram</a>`:''}<button class="btn g" data-close>返回村庄</button></div>`)}}
+const ACT={
+ club:pre=>form('SI CLUB 入会问卷','#11110F',[['n','你叫什么名字'],['tg','Telegram，@username'],['who','你是谁：开发者、创业者、学生……'],['why','你想用 AI 做什么？',pre,1]],'群内有组队、招聘、项目抢先体验和案例拆解。'),
+ lab:()=>form('报名 AGENT LAB','#6C3BFF',[['n','你叫什么名字'],['tg','Telegram，@username'],['why','你想做什么样的智能体？','',1]]),
+ hire:a=>form('申请 AI 智能体','#0E9AA7',[['n','姓名和公司'],['tg','Telegram，@username'],['why','智能体要解决什么任务？',a?`感兴趣：${a}`:'',1]]),
+ job:j=>form('应聘职位','#B8860B',[['n','你叫什么名字'],['tg','Telegram，@username'],['why','简单介绍你自己和经验',j?`职位：${j}`:'',1]]),
+ plot:()=>form('村里的新房子','#11110F',[['n','你叫什么名字'],['tg','Telegram，@username'],['p','项目名称'],['why','项目解决什么问题？团队需要什么人？','',1]]),
+ sit:()=>{const i=$('#me');const v=i.value.trim().slice(0,20);if(!v){i.focus();return}store.set('aiv_me',v);$('#card').innerHTML=VIEW.fire(byId('fire'));toast('篝火旁欢迎你 ◆')},
+ go:()=>{const p=$('#going');const g=store.get('aiv_go')!=='1';store.set('aiv_go',g?'1':'0');p.textContent=g?'✓ 你已报名':'我会来 →'},
+ st:id=>{closeM();if(!dOn)goToSt(byId(id))},
+ map:()=>openMap(true)
+};
+const VIEW={
+ fire:s=>{const me=store.get('aiv_me');return `${head(s,'广场中央')}<h2>相识篝火</h2><p>每位村民都从这里开始。每次周六聚会结束时，我们围坐成一圈：每人半分钟——你是谁、在做什么、需要什么帮助。没有幻灯片，只有人。</p>
+  <div class="circle">${['艾达尔','艾格丽姆','让娜','叶尔兰','阿莉娅','达伦'].map(n=>`<span>${n}</span>`).join('')}${me?`<span class="me">${esc(me)}</span>`:''}</div>
+  ${me?`<p class="mute">你已经在篝火旁了。周六来吧——到时是真的围圈。</p>`:`<form onsubmit="return false"><input id="me" placeholder="你的名字" maxlength="20"><button class="btn" type="button" data-go="sit">坐到篝火旁</button></form>`}`},
+ egin:s=>proj(s,'egin'),juu:s=>proj(s,'juu'),ustaz:s=>proj(s,'ustaz'),hack:s=>proj(s,'hack','活动'),cottage:s=>proj(s,'cottage','活动'),
+ lab:s=>`${head(s,'免费 · 4 周')}<h2>AI 智能体学校</h2><p>无需编程经验。每周一次聚会和一个小项目。结业时，你会拥有一个为你的任务工作的智能体。</p>
+  <div class="list">${[['第 1 周','什么是智能体，它和聊天机器人有什么不同'],['第 2 周','工具：智能体能搜索、计算、写入表格'],['第 3 周','为真实任务打造智能体：预约、客服、报表'],['第 4 周','在圆形剧场演示：展示你的智能体']].map(x=>`<div><b>${x[0]}</b><small>${x[1]}</small></div>`).join('')}</div>
+  <div class="row"><button class="btn" data-go="lab">报名本期</button></div>`,
+ kitchen:s=>{RECIPES.forEach((r,i)=>copyBuf['r'+i]=r[2]);return `${head(s,'和 AI 一起做饭')}<h2>提示词厨房</h2><p>村民在这里分享食谱：经过验证的 AI 提示词。拿去，换成你的内容，开做吧。</p>
+  ${RECIPES.map((r,i)=>`<div style="margin:16px 0"><b>${r[0]}</b> <span class="mute">· ${r[1]}</span><pre>${esc(r[2])}</pre><button class="btn g" data-copy="r${i}">复制食谱</button></div>`).join('')}`},
+ chat:s=>`${head(s,'封闭群聊')}<h2>SI CLUB</h2><p>你通过了大门。这里是社区的封闭群聊：组队、招聘、项目抢先体验和坦诚的案例拆解。凭简短问卷加入——这样里面都是自己人。</p>
+  <div class="row"><button class="btn" data-go="club">填写问卷</button></div>`,
+ amph:s=>{const going=store.get('aiv_go')==='1',d=nextSat();return `${head(s,'集会')}<h2>圆形剧场</h2><p>每周六 11:00，全村在这里集合：简短分享、结对练习和团队新闻。每月一次演示日：每栋房子展示进展。</p>
+  <p><b>最近一次聚会：</b>${d.toLocaleDateString('zh-CN',{weekday:'long',day:'numeric',month:'long'})} 11:00 · 免费入场<br><b>主题：</b>面向小企业的 AI 智能体</p>
+  <div class="cd" id="cd"></div><div class="row"><button class="btn" id="going" data-go="go">${going?'✓ 你已报名':'我会来 →'}</button></div>`},
+ hire:s=>`${head(s,'市场')}<h2>雇用 AI 智能体</h2><p>村民为企业、学校和农户打造智能体。描述你的任务——我们为你匹配团队。</p>
+  <div class="list">${AGENTS.map(a=>`<div><b>${a[0]}</b><small>${a[1]}</small><button class="btn g" data-go="hire|${esc(a[0])}">我想要这个</button></div>`).join('')}</div>
+  <p class="mute">这些只是示例。其他任务也可以写在申请里。</p><div class="row"><button class="btn" data-go="hire|">提交申请</button></div>`,
+ jobs:s=>`${head(s,'市场')}<h2>招聘</h2><p>村里的团队在找人：全职、项目合作或志愿者。</p>
+  <div class="list">${JOBS.map(j=>`<div><b>${j[0]}</b><small>${j[1]}</small><button class="btn g" data-go="job|${esc(j[0])}">应聘</button></div>`).join('')}</div>
+  <p class="mute">最新职位会最先发布在 SI CLUB 群聊里。</p>`,
+ plot:s=>`${head(s,'空地')}<h2>建造你的房子</h2><p>有 AI 项目的想法？占下这块地：我们帮你找团队、导师，并在圆形剧场的演示日给你留个位置。</p><div class="row"><button class="btn" data-go="plot">提交项目</button></div>`
+};
+function proj(s,id,sub){const p=PROJ[id];return `${head(s,sub||'项目街')}<h2>${esc(s.name)}</h2><p>${p.tag}</p><div class="stats">${p.m.map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div>
+  <p class="mute">现在在里面工作的有：</p>${team(p.team)}<div class="row"><a class="btn" href="${SITE}" target="_blank" rel="noopener">在 SI Hub 网站上查看</a><button class="btn g" data-go="job|${esc(s.name)}">我想加入团队</button></div>`}
+function openSt(s){if(s.id==='chat'&&!unlocked()){blockedMsg();return}
+  card(VIEW[s.id](s));SFX.door();clearInterval(cdT);
+  if(s.id==='amph'){const d=nextSat(),b=$('#cd');const tick=()=>{let x=Math.max(0,(d-new Date())/1000|0);b.innerHTML=[[86400,'天'],[3600,'小时'],[60,'分钟'],[1,'秒']].map(([u,l])=>{const v=Math.floor(x/u);x%=u;return `<div><b>${String(v).padStart(2,'0')}</b><span>${l}</span></div>`}).join('')};tick();cdT=setInterval(tick,1000)}
+  if(!visited.has(s.id)){const p=curQi(),g0=unlocked();visited.add(s.id);store.set('aiv2_v',JSON.stringify([...visited]));updHud();
+    const done=p>=0&&qDone(Q[p]),g=!g0&&unlocked();if(done||g)pend={p:done?p:null,g}}}
+function openQuests(){const c=curQi();card(`${XB}<span class="band" style="background:#FF5B1F">任务</span><h2>村民之路</h2><div class="ql">${Q.map((q,i)=>{const ok=qDone(q),n=q.ids.filter(x=>visited.has(x)).length;
+  return `<div class="${ok?'ok':i===c?'now':''}"><i>${ok?'✓':i===c?'!':i+1}</i><div><b>${q.t}</b>${q.ids.length>1?` <span class="mute">${n}/${q.ids.length}</span>`:''}<small>${q.d}</small></div></div>`}).join('')}</div>
+  <div class="row">${c>=0?`<button class="btn" data-go="st|${targets()[0]}">前往目标</button>`:''}<button class="btn g" data-go="map">打开地图</button></div>`)}
+function openMap(force){if(!force&&(dOn||intro.on||modalOn))return;SFX.click();card(`${XB}<span class="band" style="background:#2B44FF">地图</span><h2>AI 村庄</h2><canvas id="mm" width="${MW*12}" height="${MH*12}"></canvas><p class="mute">点击房子——机器人带你过去。“!”是当前任务，✓ 是你去过的地方。按 M 键打开地图。</p>`);
+  const m=$('#mm'),c=m.getContext('2d'),s=12,ts=targets();
+  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const g=G[y][x],b=B[y][x];c.fillStyle=g===1?'#E6D5A8':g===2?'#D9D2BE':g===3?'#5BA3D9':b===2?'#3B6E2C':b===3?'#7A5A33':'#8DBB6A';c.fillRect(x*s,y*s,s,s)}
+  if(!unlocked()){c.fillStyle='#FFD54A';c.fillRect(30*s,24*s,s,2*s)}
+  c.textAlign='center';c.textBaseline='middle';
+  ST.forEach(st=>{c.fillStyle='#11110F';c.fillRect(st.x*s-1,st.y*s-1,st.w*s+2,st.h*s+2);c.fillStyle=st.c;c.fillRect(st.x*s,st.y*s,st.w*s,st.h*s);
+    const cx=(st.x+st.w/2)*s,cy=(st.y+st.h/2)*s;
+    if(visited.has(st.id)){c.fillStyle='#fff';c.font='bold 16px sans-serif';c.fillText('✓',cx,cy)}
+    else if(ts.includes(st.id)){c.fillStyle='#FFD54A';c.fillRect(cx-9,cy-9,18,18);c.fillStyle='#11110F';c.font='bold 15px sans-serif';c.fillText('!',cx,cy+1)}});
+  c.fillStyle='#fff';c.fillRect(pl.tx*s-3,pl.ty*s-3,s+6,s+6);c.fillStyle='#FF5B1F';c.fillRect(pl.tx*s,pl.ty*s,s,s);
+  m.onclick=e=>{const r=m.getBoundingClientRect(),tx=Math.floor((e.clientX-r.left)/r.width*MW),ty=Math.floor((e.clientY-r.top)/r.height*MH);
+    const st=ST.find(q=>tx>=q.x-1&&tx<=q.x+q.w&&ty>=q.y-1&&ty<=q.y+q.h);if(st){closeM();if(!dOn)goToSt(st)}}}
+function celebrate(){celebrated=true;setTimeout(SFX.win,200);store.set('aiv2_done','1');card(`${XB}<span class="band" style="background:#FF5B1F">成就</span><h2>你是 AI 村庄的村民了</h2><p>所有任务都完成了：你认识了项目、学校、厨房、圆形剧场、市场，还进入了俱乐部。剩下的就是周六来，亲自坐到篝火旁。</p><div class="row"><button class="btn" data-go="club">SI CLUB 入会问卷</button><a class="btn g" href="${SITE}" target="_blank" rel="noopener">前往 SI Hub 网站</a></div>`);toast('人工智能 + 人类 = 协同智能 ◆')}
+
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(loop));
+}
+</script>
+</body>
+</html>

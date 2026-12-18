@@ -320,6 +320,14 @@ footer{padding-block:120px 40px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.eq span,.folder{opacity:1;transform:none}}
 .town-head{transition:opacity .3s}
+.gtog{pointer-events:auto;margin-top:14px;font-family:var(--px);font-size:18px;padding:10px 18px;background:var(--ink);color:var(--paper);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--hu);cursor:pointer}
+.gtog:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--hu)}
+.gtog.x{background:var(--paper);color:var(--ink);font-size:14px;padding:6px 12px;box-shadow:3px 3px 0 var(--hu)}
+.town .gtog.o,.town.closed .gtog.x{display:none}.town.closed .gtog.o{display:inline-block}
+.town.closed .town-stick{position:relative;height:auto;padding:96px var(--g) 64px}
+.town.closed .town-head{position:static;pointer-events:auto}
+.town.closed .score{display:none}
+.town.closed #clouds,.town.closed #mtn,.town.closed #world,.town.closed #pops,.town.closed .hud,.town.closed .ctrl{display:none}
 @media(max-width:700px){
   body{font-size:16px}
 
@@ -407,10 +415,10 @@ footer{padding-block:120px 40px}
   </div>
 </section>
 
-<section class="town" id="projects">
+<section class="town closed" id="projects">
   <div class="town-stick">
     <div class="town-head">
-      <div><div class="mono" style="color:var(--mute);margin-bottom:14px">02 — Улица проектов</div><h2>Над чем мы<br>работаем сейчас</h2><div class="score" id="score">◆ искры: 0/0</div></div>
+      <div><div class="mono" style="color:var(--mute);margin-bottom:14px">02 — Улица проектов</div><h2>Над чем мы<br>работаем сейчас</h2><button class="gtog o" onclick="toggleTown(1)">▶ Открыть игру</button><button class="gtog x" onclick="toggleTown(0)">✕ Свернуть игру</button><div class="score" id="score">◆ искры: 0/0</div></div>
       <p>Человек и его ИИ-напарник гуляют по улице проектов. Веди его кнопками ◀ ▶ (или стрелками), кликни по дому — он сам к нему подойдёт. Прыгай и собирай искры ◆ (на клавиатуре — пробел). ▲ — войти в дом.</p>
     </div>
     <div id="clouds"></div>
@@ -705,7 +713,8 @@ $('#actBtn').onclick=act;
 function jump(){if(T.in>=0||T.y>0)return;T.vy=.82*T.S/5;T.y=.01}
 $('#jumpBtn').addEventListener('pointerdown',e=>{e.preventDefault();jump()});
 $('.ctrl').addEventListener('contextmenu',e=>e.preventDefault());
-const townInView=()=>{const r=$('#projects').getBoundingClientRect();return r.top<innerHeight*.5&&r.bottom>innerHeight*.5&&!$('#modal').classList.contains('on')};
+function toggleTown(on){const el=$('#projects');el.classList.toggle('closed',!on);if(on){T.vw=0;renderTown();el.scrollIntoView({behavior:'smooth'})}}
+const townInView=()=>{if($('#projects').classList.contains('closed'))return false;const r=$('#projects').getBoundingClientRect();return r.top<innerHeight*.5&&r.bottom>innerHeight*.5&&!$('#modal').classList.contains('on')};
 addEventListener('keydown',e=>{if(!townInView())return;const k=e.key;
   if(k=='ArrowLeft'||k=='a'||k=='ф'){T.in=-1;T.auto=-1;T.hold=-1;e.preventDefault()}
   else if(k=='ArrowRight'||k=='d'||k=='в'){T.in=-1;T.auto=-1;T.hold=1;e.preventDefault()}

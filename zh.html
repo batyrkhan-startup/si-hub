@@ -320,6 +320,14 @@ footer{padding-block:120px 40px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.eq span,.folder{opacity:1;transform:none}}
 .town-head{transition:opacity .3s}
+.gtog{pointer-events:auto;margin-top:14px;font-family:var(--px);font-size:18px;padding:10px 18px;background:var(--ink);color:var(--paper);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--hu);cursor:pointer}
+.gtog:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--hu)}
+.gtog.x{background:var(--paper);color:var(--ink);font-size:14px;padding:6px 12px;box-shadow:3px 3px 0 var(--hu)}
+.town .gtog.o,.town.closed .gtog.x{display:none}.town.closed .gtog.o{display:inline-block}
+.town.closed .town-stick{position:relative;height:auto;padding:96px var(--g) 64px}
+.town.closed .town-head{position:static;pointer-events:auto}
+.town.closed .score{display:none}
+.town.closed #clouds,.town.closed #mtn,.town.closed #world,.town.closed #pops,.town.closed .hud,.town.closed .ctrl{display:none}
 @media(max-width:700px){
   body{font-size:16px}
 
@@ -378,7 +386,7 @@ footer{padding-block:120px 40px}
 <nav>
   <a class="logo" href="#top"><i></i>SI&nbsp;Hub</a>
   <div class="links">
-    <a href="#idea">理念</a><a href="#projects">项目</a><a href="#saturday">周六聚会</a><a href="village/">加入</a><a class="lang" href="index.html" lang="ru" onclick="try{sessionStorage.setItem('si_y',scrollY)}catch(e){}">RU</a>
+    <a href="#idea">理念</a><a href="#projects">项目</a><a href="#saturday">周六聚会</a><a href="village/zh.html">加入</a><a class="lang" href="index.html" lang="ru" onclick="try{sessionStorage.setItem('si_y',scrollY)}catch(e){}">RU</a>
   </div>
 </nav>
 
@@ -409,10 +417,10 @@ footer{padding-block:120px 40px}
   </div>
 </section>
 
-<section class="town" id="projects">
+<section class="town closed" id="projects">
   <div class="town-stick">
     <div class="town-head">
-      <div><div class="mono" style="color:var(--mute);margin-bottom:14px">02 — 项目街</div><h2>我们正在<br>做什么</h2><div class="score" id="score">◆ 火花：0/0</div></div>
+      <div><div class="mono" style="color:var(--mute);margin-bottom:14px">02 — 项目街</div><h2>我们正在<br>做什么</h2><button class="gtog o" onclick="toggleTown(1)">▶ 打开游戏</button><button class="gtog x" onclick="toggleTown(0)">✕ 收起游戏</button><div class="score" id="score">◆ 火花：0/0</div></div>
       <p>一个人和他的 AI 伙伴在项目街上散步。用 ◀ ▶ 按钮（或方向键）移动，点击房子，他会自己走过去。跳起来收集火花 ◆（键盘按空格）。▲ 进入房子。</p>
     </div>
     <div id="clouds"></div>
@@ -456,7 +464,7 @@ footer{padding-block:120px 40px}
   <div class="mono" style="color:var(--mute);margin-bottom:24px">04 — 轮到你了</div>
   <div class="join">你已经是<br><span>其中一员。</span></div>
   <div style="display:flex;gap:12px;margin-top:36px;flex-wrap:wrap">
-    <a class="btn village" href="village/" style="text-decoration:none">进入 AI 村庄 →</a>
+    <a class="btn village" href="village/zh.html" style="text-decoration:none">进入 AI 村庄 →</a>
     <a class="btn ghost" href="#saturday" style="text-decoration:none">周六来参加</a>
     <button class="btn ghost" onclick="openCreate()">提交项目</button>
   </div>
@@ -707,7 +715,8 @@ $('#actBtn').onclick=act;
 function jump(){if(T.in>=0||T.y>0)return;T.vy=.82*T.S/5;T.y=.01}
 $('#jumpBtn').addEventListener('pointerdown',e=>{e.preventDefault();jump()});
 $('.ctrl').addEventListener('contextmenu',e=>e.preventDefault());
-const townInView=()=>{const r=$('#projects').getBoundingClientRect();return r.top<innerHeight*.5&&r.bottom>innerHeight*.5&&!$('#modal').classList.contains('on')};
+function toggleTown(on){const el=$('#projects');el.classList.toggle('closed',!on);if(on){T.vw=0;renderTown();el.scrollIntoView({behavior:'smooth'})}}
+const townInView=()=>{if($('#projects').classList.contains('closed'))return false;const r=$('#projects').getBoundingClientRect();return r.top<innerHeight*.5&&r.bottom>innerHeight*.5&&!$('#modal').classList.contains('on')};
 addEventListener('keydown',e=>{if(!townInView())return;const k=e.key;
   if(k=='ArrowLeft'||k=='a'||k=='ф'){T.in=-1;T.auto=-1;T.hold=-1;e.preventDefault()}
   else if(k=='ArrowRight'||k=='d'||k=='в'){T.in=-1;T.auto=-1;T.hold=1;e.preventDefault()}
