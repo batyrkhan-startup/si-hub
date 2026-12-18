@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SI Hub — дашборд проектов и KPI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F2EFE6;--card:#fff;--ink:#11110F;--mute:#6B685E;--line:rgba(17,17,15,.12);--ai:#2B44FF;--hu:#FF5B1F;
+  --s1:#9AA8FF;--s2:#5C70FF;--s3:#1F33C9;--bad:#C62828;--mono:'JetBrains Mono',monospace;--disp:'Unbounded',sans-serif;color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font:15px/1.45 'Onest',system-ui,sans-serif;padding:0 clamp(14px,3vw,40px) 60px}
+a{color:inherit}
+.mono{font-family:var(--mono);font-size:12px;letter-spacing:.02em;text-transform:uppercase}
+.mute{color:var(--mute)}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px 0 18px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font:800 18px var(--disp);text-decoration:none}
+.logo i{width:22px;height:14px;background:linear-gradient(90deg,var(--ai) 50%,var(--hu) 50%);border-radius:4px}
+.hlinks{display:flex;gap:6px;flex-wrap:wrap}
+.hlinks a,.chipb{font:500 14px 'Onest';padding:7px 14px;border:1px solid var(--line);border-radius:99px;background:rgba(255,255,255,.6);text-decoration:none;cursor:pointer;color:var(--ink)}
+.hlinks a:hover,.chipb:hover{background:var(--ink);color:var(--paper)}
+h1{font:800 clamp(26px,4vw,46px)/1.05 var(--disp);letter-spacing:-.03em;margin:8px 0 6px}
+.sub{color:var(--mute);max-width:640px}
+.banner{margin:18px 0 0;padding:12px 16px;border:1px dashed var(--hu);border-radius:12px;background:#FFF4EE;font-size:14px}
+.banner b{color:#B23A0A}
+.bar-filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:26px 0 14px}
+.chipb[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+section{margin-top:34px}
+h2{font:800 20px var(--disp);letter-spacing:-.02em;margin-bottom:4px}
+.shead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.kpi{cursor:pointer;transition:border-color .2s,box-shadow .2s;text-align:left;font:inherit;color:inherit;width:100%}
+.kpi:hover{border-color:var(--ink)}
+.kpi[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.kpi .v{font:800 32px/1.1 var(--disp);letter-spacing:-.03em;margin:6px 0 2px}
+.kpi .d{font-size:13px;color:var(--mute)}
+.kpi .d b{color:var(--ink);font-weight:600}
+.prog{height:8px;background:#ECEAE3;border-radius:4px;margin:10px 0 4px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--ai);border-radius:4px}
+.spark{display:block;width:100%;height:38px;margin-top:10px}
+.big{position:relative}
+.big svg{display:block;width:100%;height:280px;overflow:visible}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{font:500 12px var(--mono);text-transform:uppercase;color:var(--mute);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:0}
+.tw{overflow-x:auto}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;vertical-align:middle}
+.pill{display:inline-block;font:500 12px var(--mono);padding:3px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.mini{display:flex;align-items:center;gap:8px;min-width:170px}
+.mini .prog{flex:1;margin:0}
+.st{display:flex;height:10px;gap:2px;border-radius:4px;overflow:hidden;min-width:120px}
+.st i{display:block;height:100%}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.tcard h3{font:700 16px 'Onest';display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tcard .meta{font-size:13px;color:var(--mute);margin:4px 0 12px}
+.tcard ul{list-style:none;margin-top:12px;font-size:14px}
+.tcard li{padding:6px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+.tcard li small{color:var(--mute);white-space:nowrap}
+.tcard li.late small{color:var(--bad);font-weight:600}
+.counts{display:flex;gap:14px;margin-top:8px;font-size:13px}
+.counts b{font-size:16px}
+.conn{display:flex;gap:6px;margin-top:12px}
+.conn input{flex:1;min-width:0;font:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+.btn{font:600 13px 'Onest';padding:8px 12px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.g{background:transparent;color:var(--ink)}
+.err{color:var(--bad);font-size:13px;margin-top:8px}
+.empty{font-size:14px;color:var(--mute)}
+#tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--paper);font-size:13px;padding:6px 10px;border-radius:8px;opacity:0;transition:opacity .1s;white-space:nowrap}
+#tip.on{opacity:1}
+.tview{display:none;margin-top:12px}
+.tview.on{display:block}
+footer{margin-top:50px;font-size:13px;color:var(--mute)}
+@media(max-width:600px){.big svg{height:220px}.kpi .v{font-size:26px}}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="../"><i></i>SI Hub</a>
+  <nav class="hlinks"><a href="#kpi">KPI</a><a href="#projects">Проекты</a><a href="#trello">Trello</a><a href="../">Сайт</a></nav>
+</header>
+
+<div class="mono mute">Дашборд сообщества · <span id="upd"></span></div>
+<h1>Проекты и KPI<br>SI Hub</h1>
+<p class="sub">Как растёт сообщество, как идут проекты и что сейчас в работе у команд в Trello. Нажми на карточку KPI — график ниже покажет её историю.</p>
+<div class="banner" id="sample" hidden><b>Пример данных.</b> Цифры условные. Чтобы поставить реальные, отредактируйте файл <a id="editlink" href="#" target="_blank" rel="noopener">dashboard/data.js</a> на GitHub.</div>
+
+<section id="kpi">
+  <div class="shead"><div><h2>KPI сообщества</h2><span class="mute">Текущее значение, цель и рост за 12 месяцев</span></div></div>
+  <div class="grid" id="kpis"></div>
+  <div class="card big" style="margin-top:12px">
+    <div class="shead" style="margin-bottom:6px"><div><b id="bigT"></b> <span class="mute" id="bigS"></span></div><button class="chipb" id="tbtn" aria-pressed="false">Таблица</button></div>
+    <svg id="bigC" role="img"></svg>
+    <div class="tview tw" id="tview"></div>
+  </div>
+</section>
+
+<section id="projects">
+  <div class="shead"><div><h2>Проекты</h2><span class="mute">Стадия, лидер, главный KPI и задачи из Trello</span></div>
+    <div class="bar-filters" id="filters" style="margin:0"></div></div>
+  <div class="card tw"><table class="tbl" id="ptable"></table></div>
+  <div class="legend" style="margin-top:10px"><span><i style="background:var(--s1)"></i>Задачи: к выполнению</span><span><i style="background:var(--s2)"></i>в работе</span><span><i style="background:var(--s3)"></i>готово</span></div>
+</section>
+
+<section id="trello">
+  <div class="shead"><div><h2>Trello</h2><span class="mute">Живые данные с публичных досок проектов</span></div></div>
+  <div class="grid" id="tcards" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))"></div>
+  <p class="mute" style="font-size:13px;margin-top:12px">Как подключить: в Trello откройте доску проекта → меню → <b>Видимость → Публичная</b>, скопируйте ссылку и вставьте её в карточку проекта. Ссылка сохранится в этом браузере. Чтобы она была у всех, впишите её в поле <code>trello</code> в data.js. Списки с «Готово/Done» считаются готовыми, с «В работе/Doing» — в работе, остальные — к выполнению.</p>
+</section>
+
+<footer>SI Hub · Алматы · AI + Human = SI</footer>
+<div id="tip"></div>
+
+<script src="data.js"></script>
+<script>
+const D=window.SI_DATA,$=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n).toLocaleString('ru-RU');
+const pct=(v,t)=>t?Math.round(v/t*100):0;
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const tip=$('#tip');
+function showTip(e,h){tip.innerHTML=h;tip.classList.add('on');const w=tip.offsetWidth;tip.style.left=Math.min(innerWidth-w-8,e.clientX+12)+'px';tip.style.top=(e.clientY-40)+'px'}
+function hideTip(){tip.classList.remove('on')}
+
+$('#upd').textContent='обновлено '+new Date(D.updated).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
+if(D.sample){$('#sample').hidden=false;$('#editlink').href='https://github.com/batyrkhan-startup/si-hub/edit/main/dashboard/data.js'}
+
+/* ---------- KPI tiles ---------- */
+let sel=D.kpis[0].id;
+function spark(h){const W=200,H=38,mx=Math.max(...h)||1,st=W/(h.length-1);
+  const pts=h.map((v,i)=>[i*st,H-3-(v/mx)*(H-8)]);
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="var(--ai)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`}
+function renderKpis(){
+  $('#kpis').innerHTML=D.kpis.map(k=>{const v=k.history[k.history.length-1],p=pct(v,k.target),prev=k.history[k.history.length-2],dl=v-prev;
+    return `<button class="card kpi" data-k="${k.id}" aria-pressed="${k.id===sel}">
+      <div class="mono mute">${esc(k.name)}</div><div class="v">${fmt(v)}${esc(k.unit)}</div>
+      <div class="d">${dl>=0?'+':'−'}${fmt(Math.abs(dl))} за месяц · цель <b>${fmt(k.target)}</b></div>
+      <div class="prog" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.min(100,p)}%"></i></div>
+      <div class="d">${p}% от цели</div>${spark(k.history)}</button>`}).join('');
+  document.querySelectorAll('.kpi').forEach(b=>b.onclick=()=>{sel=b.dataset.k;renderKpis();renderBig()});
+}
+
+/* ---------- big line chart with crosshair ---------- */
+function renderBig(){
+  const k=D.kpis.find(x=>x.id===sel),h=k.history,M=D.months,svg=$('#bigC');
+  $('#bigT').textContent=k.name;$('#bigS').textContent=`· цель ${fmt(k.target)}`;
+  const W=svg.clientWidth||800,H=svg.clientHeight||280,L=44,R=16,T=12,B=26;
+  const top=Math.max(k.target,...h),nice=Math.pow(10,Math.floor(Math.log10(top)))/2,mx=Math.ceil(top/nice)*nice;
+  const x=i=>L+i*(W-L-R)/(h.length-1),y=v=>T+(H-T-B)*(1-v/mx);
+  let g='';for(let i=0;i<=4;i++){const v=mx*i/4;g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${fmt(Math.round(v))}</text>`}
+  M.forEach((m,i)=>{if(W<500&&i%2)return;g+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mute)">${m}</text>`});
+  const ty=y(k.target);
+  g+=`<line x1="${L}" x2="${W-R}" y1="${ty}" y2="${ty}" stroke="var(--hu)" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${W-R}" y="${ty-6}" text-anchor="end" font-size="12" fill="var(--ink)">цель ${fmt(k.target)}</text>`;
+  const pts=h.map((v,i)=>`${x(i)},${y(v)}`).join(' ');
+  g+=`<polygon points="${x(0)},${y(0)} ${pts} ${x(h.length-1)},${y(0)}" fill="var(--ai)" opacity=".08"/>`;
+  g+=`<polyline points="${pts}" fill="none" stroke="var(--ai)" stroke-width="2" stroke-linejoin="round"/>`;
+  const li=h.length-1;g+=`<circle cx="${x(li)}" cy="${y(h[li])}" r="5" fill="var(--ai)" stroke="#fff" stroke-width="2"/><text x="${x(li)-8}" y="${y(h[li])-10}" text-anchor="end" font-size="12" font-weight="600" fill="var(--ink)">${fmt(h[li])}</text>`;
+  g+=`<line id="xh" x1="0" x2="0" y1="${T}" y2="${H-B}" stroke="var(--ink)" stroke-width="1" opacity="0"/><circle id="xd" r="5" fill="var(--ai)" stroke="#fff" stroke-width="2" opacity="0"/><rect x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent" id="hit"/>`;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('aria-label',`${k.name}: ${h.map((v,i)=>M[i]+' '+v).join(', ')}`);svg.innerHTML=g;
+  const hit=svg.querySelector('#hit'),xh=svg.querySelector('#xh'),xd=svg.querySelector('#xd');
+  hit.onmousemove=e=>{const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width,i=Math.max(0,Math.min(li,Math.round((px-L)/((W-L-R)/li))));
+    xh.setAttribute('x1',x(i));xh.setAttribute('x2',x(i));xh.setAttribute('opacity',.25);xd.setAttribute('cx',x(i));xd.setAttribute('cy',y(h[i]));xd.setAttribute('opacity',1);
+    showTip(e,`<b>${M[i]}</b> · ${fmt(h[i])} · ${pct(h[i],k.target)}% цели`)};
+  hit.onmouseleave=()=>{xh.setAttribute('opacity',0);xd.setAttribute('opacity',0);hideTip()};
+  $('#tview').innerHTML=`<table class="tbl"><tr><th>Месяц</th>${M.map(m=>`<th>${m}</th>`).join('')}</tr><tr><td>${esc(k.name)}</td>${h.map(v=>`<td>${fmt(v)}</td>`).join('')}</tr></table>`;
+}
+$('#tbtn').onclick=e=>{const on=$('#tview').classList.toggle('on');e.target.setAttribute('aria-pressed',on)};
+
+/* ---------- Trello ---------- */
+const TR={};  // id -> {state:'none'|'load'|'ok'|'err', data, msg}
+const boardOf=p=>store.get('si_trello_'+p.id)||p.trello||'';
+function shortId(u){const m=String(u).match(/trello\.com\/b\/([A-Za-z0-9]+)/);return m?m[1]:(/^[A-Za-z0-9]{8,24}$/.test(u)?u:null)}
+function kind(n){n=n.toLowerCase();if(/(done|готов|сделан|выполн|закрыт|完成)/.test(n))return 'done';if(/(doing|progress|в работе|процесс|делаем|review|провер|进行)/.test(n))return 'doing';return 'todo'}
+async function loadTrello(p){
+  const u=boardOf(p);if(!u){TR[p.id]={state:'none'};return}
+  const id=shortId(u);if(!id){TR[p.id]={state:'err',msg:'Не похоже на ссылку на доску Trello'};return}
+  TR[p.id]={state:'load'};renderAll();
+  try{
+    const r=await fetch(`https://api.trello.com/1/boards/${id}?fields=name,url,dateLastActivity&lists=open&list_fields=name&cards=open&card_fields=name,idList,due,dueComplete,dateLastActivity,url`);
+    if(!r.ok)throw new Error(r.status===401||r.status===403?'Доска приватная. Сделайте её публичной в Trello.':r.status===404?'Доска не найдена':'Trello ответил '+r.status);
+    const b=await r.json(),lk={};b.lists.forEach(l=>lk[l.id]=kind(l.name));
+    const now=Date.now(),c={todo:0,doing:0,done:0};let late=0;
+    const cards=b.cards.map(x=>{const k=lk[x.idList]||'todo';c[k]++;const isLate=x.due&&!x.dueComplete&&k!=='done'&&new Date(x.due)<now;if(isLate)late++;return{...x,k,isLate}});
+    const open=cards.filter(x=>x.k!=='done').sort((a,b)=>(b.isLate-a.isLate)||((a.due?new Date(a.due):9e15)-(b.due?new Date(b.due):9e15)));
+    TR[p.id]={state:'ok',data:{name:b.name,url:b.url,last:b.dateLastActivity,c,late,open,total:cards.length}};
+  }catch(e){TR[p.id]={state:'err',msg:e.message==='Failed to fetch'?'Нет связи с Trello':e.message}}
+  renderAll();
+}
+function stack(c){const t=c.todo+c.doing+c.done;if(!t)return '<span class="empty">нет карточек</span>';
+  return `<div class="st" data-tip="к выполнению ${c.todo} · в работе ${c.doing} · готово ${c.done}">${[['todo','--s1'],['doing','--s2'],['done','--s3']].filter(([k])=>c[k]).map(([k,v])=>`<i style="flex:${c[k]};background:var(${v})"></i>`).join('')}</div>`}
+const ago=d=>{const h=(Date.now()-new Date(d))/36e5;return h<1?'только что':h<24?Math.round(h)+' ч назад':Math.round(h/24)+' дн. назад'};
+
+/* ---------- projects table + trello cards ---------- */
+const stages=['Все',...new Set(D.projects.map(p=>p.stage))];let stage='Все';
+$('#filters').innerHTML=stages.map(s=>`<button class="chipb" data-s="${esc(s)}" aria-pressed="${s===stage}">${esc(s)}</button>`).join('');
+$('#filters').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;stage=b.dataset.s;document.querySelectorAll('#filters .chipb').forEach(x=>x.setAttribute('aria-pressed',x.dataset.s===stage));renderAll()};
+
+function trelloCell(p){const t=TR[p.id]||{state:'none'};
+  if(t.state==='ok')return `${stack(t.data.c)}<div class="mute" style="font-size:12px;margin-top:4px">${t.data.total} задач${t.data.late?` · <b style="color:var(--bad)">⚠ просрочено ${t.data.late}</b>`:''}</div>`;
+  if(t.state==='load')return '<span class="empty">загрузка…</span>';
+  if(t.state==='err')return `<span class="err">⚠ ${esc(t.msg)}</span>`;
+  return `<a href="#t-${p.id}" class="mute" style="font-size:13px">подключить →</a>`}
+
+function renderAll(){
+  const list=D.projects.filter(p=>stage==='Все'||p.stage===stage);
+  $('#ptable').innerHTML=`<tr><th>Проект</th><th>Стадия</th><th>Лидер</th><th>Главный KPI</th><th>Trello</th></tr>`+list.map(p=>{const k=p.kpi,pc=pct(k.value,k.target);
+    return `<tr><td><span class="dot" style="background:${esc(p.color)}"></span><b>${esc(p.name)}</b><div class="mute" style="font-size:13px;margin-left:18px">${esc(p.what)}</div></td>
+      <td><span class="pill">${esc(p.stage)}</span></td><td>${esc(p.lead)}</td>
+      <td><div style="font-size:13px" class="mute">${esc(k.name)}: <b style="color:var(--ink)">${fmt(k.value)}</b> / ${fmt(k.target)}</div>
+        <div class="mini"><div class="prog" role="progressbar" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.min(100,pc)}%"></i></div><span style="font-size:13px">${pc}%</span></div></td>
+      <td>${trelloCell(p)}</td></tr>`}).join('')+(list.length?'':'<tr><td colspan="5" class="empty">Нет проектов на этой стадии</td></tr>');
+
+  $('#tcards').innerHTML=list.map(p=>{const t=TR[p.id]||{state:'none'},u=boardOf(p);let body;
+    if(t.state==='ok'){const d=t.data;
+      body=`<div class="meta">Доска «${esc(d.name)}» · активность ${ago(d.last)}</div>${stack(d.c)}
+        <div class="counts"><span><b>${d.c.todo}</b> к выполнению</span><span><b>${d.c.doing}</b> в работе</span><span><b>${d.c.done}</b> готово</span></div>
+        ${d.late?`<div class="err">⚠ Просрочено задач: ${d.late}</div>`:''}
+        ${d.open.length?`<ul>${d.open.slice(0,5).map(x=>`<li class="${x.isLate?'late':''}"><a href="${esc(x.url)}" target="_blank" rel="noopener" style="text-decoration:none">${esc(x.name)}</a><small>${x.due?(x.isLate?'просрочено ':'до ')+new Date(x.due).toLocaleDateString('ru-RU',{day:'numeric',month:'short'}):(x.k==='doing'?'в работе':'')}</small></li>`).join('')}</ul>`:'<p class="empty" style="margin-top:10px">Все задачи выполнены ✓</p>'}
+        <div class="conn"><a class="btn" href="${esc(d.url)}" target="_blank" rel="noopener">Открыть в Trello</a><button class="btn g" data-off="${p.id}">Отключить</button></div>`}
+    else if(t.state==='load')body='<p class="empty">Загружаю доску…</p>';
+    else body=`<p class="empty">${t.state==='err'?`<span class="err">⚠ ${esc(t.msg)}</span>`:'Доска Trello не подключена.'}</p>
+      <form class="conn" data-p="${p.id}"><input name="u" placeholder="https://trello.com/b/…" value="${esc(u)}" aria-label="Ссылка на доску Trello ${esc(p.name)}"><button class="btn">Подключить</button></form>`;
+    return `<div class="card tcard" id="t-${p.id}"><h3><span><span class="dot" style="background:${esc(p.color)}"></span>${esc(p.name)}</span><span class="pill">${esc(p.stage)}</span></h3>${body}</div>`}).join('');
+
+  document.querySelectorAll('#tcards form').forEach(f=>f.onsubmit=e=>{e.preventDefault();const p=D.projects.find(x=>x.id===f.dataset.p);store.set('si_trello_'+p.id,f.u.value.trim());loadTrello(p)});
+  document.querySelectorAll('[data-off]').forEach(b=>b.onclick=()=>{const p=D.projects.find(x=>x.id===b.dataset.off);store.set('si_trello_'+p.id,'');if(p.trello)alert('Эта доска прописана в data.js — уберите её там.');else{TR[p.id]={state:'none'};renderAll()}});
+  document.querySelectorAll('[data-tip]').forEach(el=>{el.onmousemove=e=>showTip(e,esc(el.dataset.tip));el.onmouseleave=hideTip});
+}
+
+renderKpis();renderAll();renderBig();
+D.projects.forEach(loadTrello);
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(renderBig,150)});
+</script>
+</body>
+</html>
