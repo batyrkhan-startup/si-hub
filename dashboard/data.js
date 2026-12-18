@@ -12,7 +12,7 @@ window.SI_DATA = {
   months: ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'],
 
   // Общая доска Trello всего SI Hub (если есть)
-  trello: '',
+  trello: '6b25374b191e825dfb4009b7',
 
   kpis: [
     {id:'internal', name:'Внутренние встречи',       value:3, target:null, history:null},
