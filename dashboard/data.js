@@ -14,7 +14,7 @@ window.SI_DATA = {
   // Общая доска Trello всего SI Hub. Доска может быть приватной: тогда данные видят только её участники после «Войти через Trello»
   trello: '6b25374b191e825dfb4009b7',
   // API-ключ Trello для кнопки «Войти через Trello» (это не секрет; секрет и токен сюда НЕ вписывать)
-  trelloKey: '',
+  trelloKey: '4191b87e77ba4037f5bca44b758e5fe7',
 
   kpis: [
     {id:'internal', name:'Внутренние встречи',       value:3, target:null, history:null},
