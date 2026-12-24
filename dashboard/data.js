@@ -8,7 +8,7 @@
      (в Trello: меню доски → Видимость → Публичная). Пусто — доска не подключена. */
 window.SI_DATA = {
   sample: false,
-  updated: '2026-12-18',
+  updated: '2026-12-25',
   months: ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'],
 
   // Общая доска Trello всего SI Hub. Доска может быть приватной: тогда данные видят только её участники после «Войти через Trello»
@@ -30,6 +30,7 @@ window.SI_DATA = {
     {id:'kids', name:'ИИ-кружки в аулах', color:'#B8860B', stage:'—', lead:'', what:'Дети в сёлах учатся работать с ИИ', kpi:null, trello:''},
     {id:'hack', name:'Хакатон с призами', color:'#C2185B', stage:'—', lead:'', what:'48 часов на прототип, призовой фонд', kpi:null, trello:''},
     {id:'reality', name:'Реалити-шоу в коттедже', color:'#0E9AA7', stage:'—', lead:'', what:'Участники живут вместе и строят проекты', kpi:null, trello:''},
-    {id:'agents', name:'Школа создания ИИ-агентов', color:'#6C3BFF', stage:'—', lead:'', what:'Бесплатный курс на 4 недели', kpi:null, trello:''}
+    {id:'agents', name:'Школа создания ИИ-агентов', color:'#6C3BFF', stage:'—', lead:'', what:'Бесплатный курс на 4 недели', kpi:null, trello:''},
+    {id:'glasses', name:'Умные очки для водителей', color:'#7A4B2A', stage:'—', lead:'', what:'Гасят слепящий свет встречных фар', kpi:null, trello:''}
   ]
 };
