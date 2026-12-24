@@ -177,7 +177,7 @@ const HUB={id:'hub',name:'SI Hub · общая доска',color:'#11110F',stage
 const PJ=id=>id==='hub'?HUB:D.projects.find(x=>x.id===id);
 const boardOf=p=>store.get('si_trello_'+p.id)||p.trello||'';
 function shortId(u){const m=String(u).match(/trello\.com\/b\/([A-Za-z0-9]+)/);return m?m[1]:(/^[A-Za-z0-9]{8,24}$/.test(u)?u:null)}
-function kind(n){n=n.toLowerCase();if(/(проект|projects)/.test(n)&&!/(в работе|doing)/.test(n))return 'proj';if(/(done|готов|сделан|выполн|закрыт|完成)/.test(n))return 'done';if(/(doing|progress|в работе|процесс|делаем|review|провер|进行)/.test(n))return 'doing';return 'todo'}
+function kind(n){n=n.toLowerCase();if(/(проект|projects)/.test(n)&&!/(в работе|doing)/.test(n))return 'proj';if(/(цели|goals|目标)/.test(n))return 'goal';if(/\d\s*%/.test(n)&&!/100\s*%/.test(n))return 'doing';if(/(done|готов|сделан|выполн|закрыт|完成)/.test(n))return 'done';if(/(doing|progress|в работе|процесс|делаем|review|провер|进行)/.test(n))return 'doing';return 'todo'}
 /* Trello login: token stays in this browser only */
 (()=>{const m=location.hash.match(/[#&]token=([0-9a-zA-Z]+)/);if(m){store.set('si_trello_token',m[1]);history.replaceState(null,'',location.pathname+location.search+'#trello')}})();
 const tTok=()=>store.get('si_trello_token')||'';
@@ -196,7 +196,7 @@ async function loadTrello(p){
     const b=await r.json(),lk={};b.lists.forEach(l=>lk[l.id]=kind(l.name));
     const now=Date.now(),c={todo:0,doing:0,done:0};let late=0;
     const projs=b.cards.filter(x=>lk[x.idList]==='proj');
-    const cards=b.cards.filter(x=>lk[x.idList]!=='proj').map(x=>{const k=lk[x.idList]||'todo';c[k]++;const isLate=x.due&&!x.dueComplete&&k!=='done'&&new Date(x.due)<now;if(isLate)late++;return{...x,k,isLate}});
+    const cards=b.cards.filter(x=>!['proj','goal'].includes(lk[x.idList])).map(x=>{const k=lk[x.idList]||'todo';c[k]++;const isLate=x.due&&!x.dueComplete&&k!=='done'&&new Date(x.due)<now;if(isLate)late++;return{...x,k,isLate}});
     const open=cards.filter(x=>x.k!=='done').sort((a,b)=>(b.isLate-a.isLate)||((a.due?new Date(a.due):9e15)-(b.due?new Date(b.due):9e15)));
     TR[p.id]={state:'ok',data:{name:b.name,url:b.url,last:b.dateLastActivity,c,late,open,total:cards.length,projs}};
   }catch(e){TR[p.id]={state:'err',msg:e.message==='Failed to fetch'?'Нет связи с Trello':e.message}}
