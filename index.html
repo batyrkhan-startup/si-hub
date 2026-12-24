@@ -553,7 +553,13 @@ const P=[
   metrics:[['10','участников'],['30','дней в коттедже'],['24/7','эфир']],
   team:[['Камила','#0E9AA7','продюсер'],['Санжар','#FF5B1F','монтаж'],['Бахыт','#9B51E0','ментор']],
   files:[['episode_06.mp4','Санжар'],['votes_week2.csv','Камила'],['mentor_plan.md','Бахыт'],['cast.pdf','Камила']],
-  log:['<b>Камила</b>: день 12 — эфир из мастерской','<b>Санжар</b> смонтировал выпуск №6','<b>Бахыт</b> помог участнице собрать MVP за ночь','<b>Зрители</b> отдали 4 120 голосов за неделю','<b>Камила</b> анонсировала защиту перед инвесторами'],stage:'live'}
+  log:['<b>Камила</b>: день 12 — эфир из мастерской','<b>Санжар</b> смонтировал выпуск №6','<b>Бахыт</b> помог участнице собрать MVP за ночь','<b>Зрители</b> отдали 4 120 голосов за неделю','<b>Камила</b> анонсировала защиту перед инвесторами'],stage:'live'},
+ {id:'glasses',open:1,name:'УМНЫЕ ОЧКИ',c:'#7A4B2A',tag:'Очки для водителей: гасят слепящий свет встречных фар',slogan:'Встречные фары больше не слепят.',
+  desc:'Ночью встречные фары слепят водителя, и на секунды он не видит дорогу. Наши очки гасят только этот свет, а дорогу, разметку и пешеходов не затемняют. Работают без интернета, а если сядет батарея, линзы остаются прозрачными. Начинаем с дальнобойщиков.',
+  metrics:[['Идея','стадия'],['Офлайн','без интернета'],['Ночь','когда нужны']],
+  team:[['Оптика','#7A4B2A','ищем инженера'],['Электроника','#2B44FF','ищем инженера'],['Водители','#1F7A3E','ищем для тестов']],
+  files:[['concept.html','концепция'],['roles.md','кого ищем']],
+  log:['<b>Концепция</b> готова','<b>Команда</b>: ищем инженеров по оптике и электронике','<b>Дальше</b>: собрать первый стенд','<b>Тесты</b>: ищем водителей, которые ездят ночью'],stage:'glasses'}
 ];
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let custom=JSON.parse(store.get('si_custom')||'[]');
@@ -599,6 +605,9 @@ const BLD={
    s+=R(10,24,8,7,WIN,'win')+R(38,24,8,7,WIN,'win')+R(10,35,8,7,WIN,'win')+R(38,35,8,7,WIN,'win')+R(13,28,2,3,'#11110F')+R(41,38,2,3,'#11110F');
    return s+R(24,36,9,12,'#5A3A1F','door')+R(31,42,1,1,'#FFD54A')+R(4,47,48,1,'#8A5A2E')+
    R(58,10,1,38,'#11110F')+R(53,8,7,5,'#11110F')+R(51,9,2,3,'#55534B')+R(58,9,1,1,'#FF2D2D','blink')+R(55,48,7,0,'#11110F')}},
+ glasses:{door:32,draw:()=>R(6,20,52,28,'#EFE3D3')+R(4,18,56,3,'#11110F')+R(6,21,52,2,'#7A4B2A')+
+   R(13,4,16,11,'#11110F')+R(35,4,16,11,'#11110F')+R(29,8,6,2,'#11110F')+R(9,6,4,2,'#11110F')+R(51,6,4,2,'#11110F')+R(15,6,12,7,'#BFD0FF')+R(37,6,12,7,'#BFD0FF')+R(20,8,3,3,'#3A3F55','blink')+R(42,8,3,3,'#3A3F55','blink')+R(20,15,2,3,'#11110F')+R(42,15,2,3,'#11110F')+
+   R(10,27,13,9,WIN,'win')+R(41,27,13,9,WIN,'win')+R(26,34,12,14,'#7A4B2A','door')+R(35,41,1,1,'#FFD54A')+R(10,41,13,1,'#7A4B2A')+R(41,41,13,1,'#7A4B2A')},
  academy:{door:32,draw:()=>{let s=R(6,14,52,34,'#EDE7FF')+R(4,12,56,3,'#11110F')+R(6,15,52,2,'#6C3BFF');
    for(const y of [19,28])for(const x of [10,20,38,48])s+=R(x,y,6,6,WIN,'win');
    return s+R(31,-3,2,5,'#11110F')+R(31,-4,2,1,'#FF5B1F','blink')+R(24,2,16,10,'#6C3BFF')+R(27,5,3,3,'#fff','blink')+R(34,5,3,3,'#fff','blink')+R(28,9,8,1,'#BFD0FF')+
@@ -622,7 +631,7 @@ const BOT=sprite(["...kk...","..kkkk..","bbbbbbbb","bwwbbwwb","bbbbbbbb",".bbbbb
 
 let T={stops:[],start:0,worldW:0,S:5,N:0,in:-1,pend:-1,hold:0,cam:0,dir:1};
 const SP={academy:{name:'AGENT LAB',c:'#6C3BFF',hud:'AGENT LAB',desc:'Школа ИИ-агентов · бесплатно'},club:{name:'SI CLUB',c:'#11110F',hud:'SI CLUB',desc:'Закрытый чат · вход по анкете'},plot:{name:'+ НОВЫЙ ПРОЕКТ',c:'#11110F',hud:'+',desc:'Свободный участок для тебя'}};
-const SIGN={hack:'Хакатон с призами',cottage:'Реалити-шоу в коттедже',egin:'Дроны для фермерских полей',juu:'Выездная мойка машин',ustaz:'ИИ-кружки для детей аулов'};
+const SIGN={glasses:'Умные очки для водителей',hack:'Хакатон с призами',cottage:'Реалити-шоу в коттедже',egin:'Дроны для фермерских полей',juu:'Выездная мойка машин',ustaz:'ИИ-кружки для детей аулов'};
 function signText(d){const t=d.p?(SIGN[d.p.id]||d.p.tag):SP[d.kind].desc;return (t.length>30?t.slice(0,29)+'…':t).replace(/[<>&"']/g,'')}
 const EXIT='<button class="btn ghost" onclick="exitB()" title="↓ или Esc">↓ Выйти</button>';
 const MODS=[['Неделя 1','Что такое ИИ-агент и чем он отличается от чат-бота'],['Неделя 2','Инструменты: агент ищет, считает, пишет в таблицы'],['Неделя 3','Агент для реальной задачи: заявки, поддержка, отчёты'],['Неделя 4','Демо-день на субботе SI Hub: показываешь своего агента']];
@@ -655,7 +664,7 @@ function popHTML(d){
   if(d.kind=='academy')return `<span class="mono" style="color:var(--mute)">● школа · бесплатно · 4 недели</span><b class="pt" style="color:#6C3BFF">AGENT LAB</b><p>Научись собирать ИИ-агентов: от первого промпта до агента, который работает на тебя.</p><div style="display:flex;gap:8px"><button class="btn" onclick="openAcademy()">Программа →</button>${EXIT}</div>`;
   if(d.kind=='club')return `<span class="mono" style="color:var(--mute)">● закрытый чат · вход по анкете</span><b class="pt">SI CLUB</b><p>Свои люди: вакансии, команды, ранний доступ к проектам. Заполни анкету — и тебя пустят.</p><div style="display:flex;gap:8px"><button class="btn" onclick="openClub()">Заполнить анкету →</button>${EXIT}</div>`;
   if(!d.p)return `<span class="mono" style="color:var(--mute)">пустой участок</span><b class="pt">+ ТВОЙ ПРОЕКТ</b><p>Построй здесь свой проект — команда из сообщества найдётся.</p><button class="btn" onclick="openCreate()">Построить →</button>`;
-  const p=d.p;return `<span class="mono" style="color:var(--mute)">● ты внутри · работают ${p.team.length}</span><b class="pt" style="color:${p.c}">${p.name}</b><p>${p.tag}</p>
+  const p=d.p;return `<span class="mono" style="color:var(--mute)">● ты внутри · ${p.open?'ищем команду':'работают '+p.team.length}</span><b class="pt" style="color:${p.c}">${p.name}</b><p>${p.tag}</p>
    <div class="chips">${p.team.map(t=>`<span><i style="background:${t[1]}"></i>${t[0]}</span>`).join('')}</div>
    <div style="display:flex;gap:8px"><button class="btn" onclick="openWS(${d.i})">Открыть проект →</button><button class="btn ghost" onclick="exitB()" title="↓ или Esc">↓ Выйти</button></div>`}
 function renderTown(){
@@ -764,6 +773,7 @@ function stageHTML(p){
    <path id="rp" d="M30 180 C90 180 90 60 160 70 S240 170 300 120 S360 40 375 40" fill="none" stroke="${p.c}" stroke-width="3" stroke-dasharray="6 6"/>
    ${[[30,180],[160,70],[300,120],[375,40]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="7" fill="#fff" stroke="#11110F" stroke-width="2"/>`).join('')}
    <rect width="22" height="14" rx="4" fill="${p.c}"><animateMotion dur="6s" repeatCount="indefinite" rotate="auto"><mpath href="#rp"/></animateMotion></rect></svg>`;
+  if(p.stage=='glasses')return `<svg class="ill" viewBox="0 0 160 110" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block">${ILL.glasses()}</svg>`;
   if(p.stage=='chat')return `<div class="chat" id="chat"></div>`;
   if(p.stage=='board')return `<div class="lb">${['AULBOT','QAZ.MED','DALA.AI','KÖLIK AI','TIL'].map((t,k)=>`<div><span>${t}</span><i style="width:20%;background:${['#FF5B1F','#2B44FF','#1F7A3E','#9B51E0','#C2185B'][k]}"></i></div>`).join('')}</div>`;
   if(p.stage=='live')return `<div class="cams">${['CAM 1 · кухня','CAM 2 · мастерская','CAM 3 · гостиная','CAM 4 · двор'].map((t,k)=>`<div><b>● REC</b>${t}<s style="background:${['#FF5B1F','#2B44FF','#1F7A3E','#F2B705'][k]};animation-delay:-${k*1.3}s"></s></div>`).join('')}</div>`;
@@ -780,8 +790,8 @@ function openWS(i){
     </div>
     <div class="board" id="board">
       <div class="board-top"><div class="crumbs">si-hub / проекты / <b>${p.id}</b></div>
-        <div class="ava" style="--c:var(--paper)">${p.team.map(t=>`<b class="live" style="background:${t[1]};color:#fff" title="${t[0]}">${initials(t[0])}</b>`).join('')}</div></div>
-      <div class="mono" style="color:var(--mute)">● ${p.team.length} человека сейчас в папке</div>
+        <div class="ava" style="--c:var(--paper)">${p.team.map(t=>`<b class="${p.open?'':'live'}" style="background:${t[1]};color:#fff" title="${t[0]}">${initials(t[0])}</b>`).join('')}</div></div>
+      <div class="mono" style="color:var(--mute)">● ${p.open?'Проект на старте, ищем команду':p.team.length+' человека сейчас в папке'}</div>
       <div class="stage">${stageHTML(p)}</div>
       <div class="files">${p.files.map(f=>`<div class="file"><b style="font-weight:400">${f[0]}</b><span>${f[1]}</span></div>`).join('')}</div>
       <div class="log" id="log"></div>
@@ -836,6 +846,15 @@ function openCreate(){
 const RC=(x,y,w,h,c,cls,st)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'"'+(cls?' class="'+cls+'"':'')+(st?' style="'+st+'"':'')+'/>';
 function kid(x,y,shirt,hair){return RC(x,y,6,2,hair||'#2A1E17')+RC(x,y+2,6,4,'#E8B48A')+RC(x+1,y+3,1,1,'#11110F')+RC(x+4,y+3,1,1,'#11110F')+RC(x-1,y+6,8,7,shirt)+RC(x,y+13,2,3,'#2B2B28')+RC(x+4,y+13,2,3,'#2B2B28')}
 const ILL={
+ glasses:()=>{let s=RC(0,0,160,110,'#0F1424')+RC(0,52,160,58,'#1B2A22')+'<polygon points="70,52 90,52 146,110 14,110" fill="#2E3240"/>';
+  [[18,18],[40,24],[128,20],[146,30],[96,22]].forEach(([x,y],k)=>s+=RC(x,y,1.5,1.5,'#fff',k%2?'i-scr':''));
+  [[79,56,2,4],[78.5,66,3,6],[78,80,4,8],[77,97,6,10]].forEach(([x,y,w,h])=>s+=RC(x,y,w,h,'#F2EFE6'));
+  s+='<g class="i-scr"><circle cx="52" cy="66" r="24" fill="#FFF3C4" opacity=".16"/><circle cx="52" cy="66" r="14" fill="#FFF3C4" opacity=".2"/></g>';
+  s+=RC(42,54,20,8,'#C2452D')+RC(45,49,14,6,'#7FA2FF')+RC(40,61,24,8,'#8E2F1E')+RC(43,69,4,3,'#11110F')+RC(57,69,4,3,'#11110F')+RC(41,63,5,4,'#FFF3C4')+RC(58,63,5,4,'#FFF3C4');
+  s+=RC(39,61,9,8,'#11110F','i-spot')+RC(56,61,9,8,'#11110F','i-spot');
+  s+=kid(120,58,'#FF5B1F');
+  s+='<g fill="none" stroke="#F2EFE6" stroke-width="4"><rect x="16" y="38" width="58" height="46"/><rect x="86" y="38" width="58" height="46"/><path d="M74 54H86M16 50H0M144 50H160"/></g>';
+  return s+RC(22,4,116,12,'#11110F')+RC(23,5,114,10,'#fff')+'<text x="80" y="12.2" font-size="5.5" fill="#11110F" text-anchor="middle">фары погашены · дорога видна</text>'},
  egin:()=>{let s=RC(0,0,160,110,'#8DBB6A');for(let y=0;y<92;y+=8)s+=RC(0,y,114,4,'#7AA85A');
   s+=RC(114,0,46,92,'#A9C98A')+RC(0,92,160,18,'#E6D5A8')+RC(0,92,160,2,'#D3BF8C');
   [[18,20],[52,58],[78,30],[34,76],[96,66],[66,12]].forEach(([x,y])=>s+=RC(x,y,9,6,'#FF5B1F','i-spot','animation-delay:'+((x+20)/140*6).toFixed(2)+'s'));
@@ -883,6 +902,8 @@ const ILL={
   return s+'<g class="i-drive">'+RC(116,84,36,13,'#FFD54A')+RC(118,86,6,5,'#3A3F55')+RC(126,86,6,5,'#3A3F55')+RC(134,86,6,5,'#3A3F55')+RC(142,86,8,5,'#BFD0FF')+RC(120,97,5,3,'#11110F')+RC(142,97,5,3,'#11110F')+RC(122,78,22,6,'#11110F')+'<text x="133" y="82.5" font-size="4.5" fill="#FFD54A" text-anchor="middle">14:05</text></g>'}
 };
 const CASES={
+ glasses:{k:'транспорт · устройство',alt:'Ночная дорога сквозь очки: свет встречных фар погашен, пешеход на обочине виден',prob:'Ночью встречные фары слепят, и несколько секунд водитель почти не видит дорогу и пешеходов.',
+  steps:['Водитель надевает очки перед ночной поездкой, интернет и телефон не нужны','Очки гасят только слепящий свет встречных фар','Дорога, разметка и пешеходы остаются видны; без заряда линзы просто прозрачные']},
  hack:{k:'соревнование · призы',alt:'Зал хакатона: команды за ноутбуками, на экране рейтинг, в центре кубок и призовой фонд',prob:'Идеи про ИИ часто так и остаются в заметках: нет дедлайна, команды и повода довести их до демо.',
   steps:['SI Hub собирает задачи от реальных заказчиков и объявляет призовой фонд','Команды из сообщества за 48 часов собирают прототип вместе с менторами','Жюри выбирает победителей: призы и пилот с заказчиком']},
  cottage:{k:'реалити-шоу · медиа',alt:'Коттедж вечером, в окнах участники за работой, рядом камера с записью и счётчик голосов',prob:'Как на самом деле строят проекты с ИИ, обычно не видно: показывают только результат, а не путь с ошибками и находками.',
