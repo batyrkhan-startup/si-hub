@@ -189,6 +189,7 @@ const ST=[
  {id:'kitchen',name:'厨房',desc:'提示词食谱',c:'#C2452D',x:33,y:12,w:5,h:4},
  {id:'hack',name:'SI HACK',desc:'有奖黑客松',c:'#C2185B',x:28,y:4,w:6,h:4},
  {id:'cottage',name:'SI COTTAGE',desc:'别墅真人秀',c:'#0E9AA7',x:34,y:4,w:5,h:4},
+ {id:'glasses',name:'智能眼镜',desc:'司机专用眼镜',c:'#7A4B2A',x:9,y:5,w:4,h:4},
  {id:'chat',name:'SI CLUB',desc:'封闭群聊',c:'#11110F',x:32,y:21,w:5,h:4}
 ];
 ST.forEach(s=>{s.dx=s.x+Math.floor(s.w/2);s.dy=s.y+s.h});
@@ -201,9 +202,10 @@ const Q=[
  {t:'集会',d:'北边的圆形剧场：看看什么时候聚会。',ids:['amph']},
  {t:'市场',d:'下方路边：雇用 AI 智能体和招聘。',ids:['hire','jobs']},
  {t:'黑客松和真人秀',d:'东北方，圆形剧场后面：SI HACK 和 SI COTTAGE。',ids:['hack','cottage']},
+ {t:'湖边的房子',d:'西北方，湖边：智能眼镜项目。',ids:['glasses']},
  {t:'建造你的房子',d:'项目街上的空地。',ids:['plot']}
 ];
-const POSTS=[{x:13,y:16,t:'← 项目',q:1},{x:26,y:16,t:'学习 →',q:3},{x:21,y:10,t:'↑ 集会',q:4},{x:21,y:20,t:'↓ 市场',q:5},{x:29,y:23,t:'SI CLUB →',q:2},{x:23,y:10,t:'活动 ↗',q:6}];
+const POSTS=[{x:13,y:16,t:'← 项目',q:1},{x:26,y:16,t:'学习 →',q:3},{x:21,y:10,t:'↑ 集会',q:4},{x:21,y:20,t:'↓ 市场',q:5},{x:29,y:23,t:'SI CLUB →',q:2},{x:23,y:10,t:'活动 ↗',q:6},{x:18,y:10,t:'← 智能眼镜',q:7}];
 const LABELS=[['项目街',7,18],['学习区',32.5,18],['集会',20,5.5],['市场',20,26],['SI CLUB',35,20.3],['黑客松和真人秀',33.5,2.4]];
 const NPCS=[
  {n:'艾达尔',c:'#2B44FF',k:'#2A1E17',x:6,y:18,say:['今天无人机巡航了 300 公顷！','我们还在找一名飞手。']},
@@ -219,7 +221,7 @@ const hash=(x,y,k=0)=>{let h=(x*374761393+y*668265263+k*2147483647)|0;h=(h^(h>>>
 for(let x=1;x<=38;x++)G[17][x]=G[18][x]=1;
 for(let y=9;y<=25;y++)G[y][19]=G[y][20]=1;
 for(let x=1;x<=29;x++)G[24][x]=G[25][x]=1;
-for(let x=21;x<=37;x++)G[9][x]=1;G[8][31]=G[8][36]=1;
+for(let x=21;x<=37;x++)G[9][x]=1;G[8][31]=G[8][36]=1;for(let x=11;x<=18;x++)G[9][x]=1;
 for(let y=11;y<=20;y++)for(let x=13;x<=26;x++)if((x-19.5)**2/27+(y-15.5)**2/13<=1)G[y][x]=2;
 ST.forEach(s=>{for(let y=s.y;y<s.y+s.h;y++)for(let x=s.x;x<s.x+s.w;x++)B[y][x]=1;if(s.dy===16&&s.id!=='fire')G[16][s.dx]=1});
 G[24][30]=G[25][30]=G[24][31]=1;for(let x=31;x<=34;x++)G[25][x]=1;
@@ -230,6 +232,7 @@ POSTS.forEach(p=>B[p.y][p.x]=1);
 const near=(x,y)=>ST.some(s=>x>=s.x-1&&x<=s.x+s.w&&y>=s.y-1&&y<=s.dy)||NPCS.some(n=>Math.abs(n.x-x)+Math.abs(n.y-y)<=2)||POSTS.some(p=>Math.abs(p.x-x)<=1&&Math.abs(p.y-y)<=1);
 for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){if(G[y][x]||B[y][x]||near(x,y)||(x>=30&&y>=20))continue;
   const edge=x===0||y===0||y===MH-1||x===MW-1;if(hash(x,y)<(edge?.55:.2))B[y][x]=2}
+B[10][11]=0;
 const isGate=(x,y)=>x===30&&(y===24||y===25);
 
 /* ---------- STATE ---------- */
@@ -351,11 +354,15 @@ const DRAW={
  cottage(s,n,v){const h=house(s,'#B07A45','#2F5D46','#7A5A33','#5A3A1F',true);const cx=h.bx+h.BW/2,y=h.by+h.rh-9*P;
    fr(cx-12*P,y,24*P,8*P,'#FF2D2D');txt('LIVE',cx+2*P,y+4*P,`700 ${6*P}px "Pixelify Sans"`,'#fff');fr(cx-9*P,y+3*P,2*P,2*P,(n/500|0)%2?'#fff':'#FF2D2D');
    const px=h.bx+6*P;fr(px,h.by-4*P,2*P,8*P,'#11110F');fr(px-4*P,h.by-9*P,10*P,6*P,'#11110F');fr(px-7*P,h.by-8*P,3*P,4*P,'#55534B');fr(px+3*P,h.by-8*P,2*P,2*P,(n/500|0)%2?'#FF2D2D':'#5A1E14')},
+ glasses(s,n,v){const h=house(s,'#EFE3D3','#7A4B2A','#11110F','#4A2C17',v);const cx=h.bx+h.BW/2,y=h.by-7*P;
+   fr(cx-11*P,y+9*P,2*P,5*P,'#11110F');fr(cx+9*P,y+9*P,2*P,5*P,'#11110F');fr(cx-18*P,y,16*P,10*P,'#11110F');fr(cx+2*P,y,16*P,10*P,'#11110F');fr(cx-2*P,y+3*P,4*P,2*P,'#11110F');
+   fr(cx-16*P,y+2*P,12*P,6*P,'#BFD0FF');fr(cx+4*P,y+2*P,12*P,6*P,'#BFD0FF');
+   const g=(n/2200)%1,d=g>.35;for(const x of [cx-12*P,cx+8*P]){fr(x,y+3*P,4*P,4*P,d?'#3A3F55':'#FFF3B0')}},
  plot(s,n,v){const bx=s.x*T,by=s.y*T,BW=s.w*T,BH=s.h*T;fr(bx,by,BW,BH,'#A9C98A');
    for(let x=bx;x<bx+BW;x+=6*P){fr(x,by,3*P,P,'#11110F');fr(x,by+BH-P,3*P,P,'#11110F')}for(let y=by;y<by+BH;y+=6*P){fr(bx,y,P,3*P,'#11110F');fr(bx+BW-P,y,P,3*P,'#11110F')}
    const cx=bx+BW/2,cy=by+BH/2-2*P,pu=1+Math.round(Math.sin(n/300));fr(cx-2*P,cy-7*P-pu,4*P,14*P,'#11110F');fr(cx-7*P,cy-2*P-pu,14*P,4*P,'#11110F')}
 };
-const OFF={fire:()=>T*1.2,amph:()=>17*P,lab:()=>13*P,egin:()=>9*P};
+const OFF={glasses:()=>9*P,fire:()=>T*1.2,amph:()=>17*P,lab:()=>13*P,egin:()=>9*P};
 function sign(s,n){const cx=(s.x+s.w/2)*T,bottom=s.y*T-(OFF[s.id]?OFF[s.id]():3*P),v=visited.has(s.id),lock=s.id==='chat'&&!unlocked(),ga=ctx.globalAlpha;
   const f1=`700 ${T<40?13:17}px "Pixelify Sans"`,f2=`600 ${T<40?11:13}px Onest`;ctx.font=f1;const w1=ctx.measureText(s.name).width;ctx.font=f2;const d=(v?'✓ ':'')+(lock?'逛完项目后开放':s.desc),w2=ctx.measureText(d).width;
   const W=Math.max(w1,w2)+(T<40?16:22),h1=T<40?20:26,h2=T<40?18:22,H=h1+h2,x=cx-W/2,y=bottom-H-6;
@@ -473,6 +480,7 @@ cv.addEventListener('pointerdown',e=>{if(intro.on){intro.skip=true;return}if(dOn
 /* ---------- CONTENT ---------- */
 const nextSat=()=>{const d=new Date();d.setHours(11,0,0,0);let a=(6-d.getDay()+7)%7;if(a===0&&new Date()>d)a=7;d.setDate(d.getDate()+a);return d};
 const PROJ={
+ glasses:{open:1,tag:'夜间对向车灯会让司机眩目，几秒钟内看不清道路。这款眼镜只削弱刺眼的强光，不会使道路、标线和行人变暗。无需联网。首批用户是长途卡车司机。',m:[['构想','阶段'],['离线','无需联网'],['夜间','使用场景']],team:[['光学','#7A4B2A','招募工程师'],['电子','#2B44FF','招募工程师'],['司机','#1F7A3E','招募测试者']]},
  hack:{tag:'由 SI Hub 主办的黑客松。企业和乡村带来真实课题，团队在导师帮助下用 48 小时做出 AI 原型。优胜者获得奖金，并与出题方开展试点。',m:[['500万 ₸','奖金池'],['48 小时','完成原型'],['30','支团队']],team:[['努尔兰','#C2185B','组织者'],['达娜','#2B44FF','评委'],['阿尔曼','#1F7A3E','导师']]},
  cottage:{tag:'真人秀：十位参与者在阿拉木图郊外的别墅里住 30 天，用 AI 打造自己的项目。镜头记录全过程，观众投票，决赛时向投资人路演。',m:[['10','位参与者'],['30','天'],['24/7','直播']],team:[['卡米拉','#0E9AA7','制片人'],['桑扎尔','#FF5B1F','剪辑'],['巴赫特','#9B51E0','导师']]},
  egin:{tag:'搭载多光谱相机的无人机巡航阿拉木图州的农田，AI 模型找出病害区域、缺水地块和杂草。农户在手机上收到地图和行动方案。',m:[['12 400','公顷已监测'],['−18%','用水量'],['3','家农场']],team:[['艾达尔','#2B44FF','计算机视觉工程师'],['艾格丽姆','#FF5B1F','农艺师'],['帖木儿','#9B51E0','无人机飞手']]},
@@ -519,7 +527,7 @@ const VIEW={
  fire:s=>{const me=store.get('aiv_me');return `${head(s,'广场中央')}<h2>相识篝火</h2><p>每位村民都从这里开始。每次周六聚会结束时，我们围坐成一圈：每人半分钟——你是谁、在做什么、需要什么帮助。没有幻灯片，只有人。</p>
   <div class="circle">${['艾达尔','艾格丽姆','让娜','叶尔兰','阿莉娅','达伦'].map(n=>`<span>${n}</span>`).join('')}${me?`<span class="me">${esc(me)}</span>`:''}</div>
   ${me?`<p class="mute">你已经在篝火旁了。周六来吧——到时是真的围圈。</p>`:`<form onsubmit="return false"><input id="me" placeholder="你的名字" maxlength="20"><button class="btn" type="button" data-go="sit">坐到篝火旁</button></form>`}`},
- egin:s=>proj(s,'egin'),juu:s=>proj(s,'juu'),ustaz:s=>proj(s,'ustaz'),hack:s=>proj(s,'hack','活动'),cottage:s=>proj(s,'cottage','活动'),
+ glasses:s=>proj(s,'glasses','湖边'),egin:s=>proj(s,'egin'),juu:s=>proj(s,'juu'),ustaz:s=>proj(s,'ustaz'),hack:s=>proj(s,'hack','活动'),cottage:s=>proj(s,'cottage','活动'),
  lab:s=>`${head(s,'免费 · 4 周')}<h2>AI 智能体学校</h2><p>无需编程经验。每周一次聚会和一个小项目。结业时，你会拥有一个为你的任务工作的智能体。</p>
   <div class="list">${[['第 1 周','什么是智能体，它和聊天机器人有什么不同'],['第 2 周','工具：智能体能搜索、计算、写入表格'],['第 3 周','为真实任务打造智能体：预约、客服、报表'],['第 4 周','在圆形剧场演示：展示你的智能体']].map(x=>`<div><b>${x[0]}</b><small>${x[1]}</small></div>`).join('')}</div>
   <div class="row"><button class="btn" data-go="lab">报名本期</button></div>`,
@@ -539,7 +547,7 @@ const VIEW={
  plot:s=>`${head(s,'空地')}<h2>建造你的房子</h2><p>有 AI 项目的想法？占下这块地：我们帮你找团队、导师，并在圆形剧场的演示日给你留个位置。</p><div class="row"><button class="btn" data-go="plot">提交项目</button></div>`
 };
 function proj(s,id,sub){const p=PROJ[id];return `${head(s,sub||'项目街')}<h2>${esc(s.name)}</h2><p>${p.tag}</p><div class="stats">${p.m.map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div>
-  <p class="mute">现在在里面工作的有：</p>${team(p.team)}<div class="row"><a class="btn" href="${SITE}" target="_blank" rel="noopener">在 SI Hub 网站上查看</a><button class="btn g" data-go="job|${esc(s.name)}">我想加入团队</button></div>`}
+  <p class="mute">${p.open?'项目起步中，正在招募：':'现在在里面工作的有：'}</p>${team(p.team)}<div class="row"><a class="btn" href="${SITE}" target="_blank" rel="noopener">在 SI Hub 网站上查看</a><button class="btn g" data-go="job|${esc(s.name)}">我想加入团队</button></div>`}
 function openSt(s){if(s.id==='chat'&&!unlocked()){blockedMsg();return}
   card(VIEW[s.id](s));SFX.door();clearInterval(cdT);
   if(s.id==='amph'){const d=nextSat(),b=$('#cd');const tick=()=>{let x=Math.max(0,(d-new Date())/1000|0);b.innerHTML=[[86400,'天'],[3600,'小时'],[60,'分钟'],[1,'秒']].map(([u,l])=>{const v=Math.floor(x/u);x%=u;return `<div><b>${String(v).padStart(2,'0')}</b><span>${l}</span></div>`}).join('')};tick();cdT=setInterval(tick,1000)}

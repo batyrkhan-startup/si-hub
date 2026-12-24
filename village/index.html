@@ -189,6 +189,7 @@ const ST=[
  {id:'kitchen',name:'КУХНЯ',desc:'Рецепты промптов',c:'#C2452D',x:33,y:12,w:5,h:4},
  {id:'hack',name:'SI HACK',desc:'Хакатон с призами',c:'#C2185B',x:28,y:4,w:6,h:4},
  {id:'cottage',name:'SI COTTAGE',desc:'Реалити-шоу в коттедже',c:'#0E9AA7',x:34,y:4,w:5,h:4},
+ {id:'glasses',name:'УМНЫЕ ОЧКИ',desc:'Очки для водителей',c:'#7A4B2A',x:9,y:5,w:4,h:4},
  {id:'chat',name:'SI CLUB',desc:'Закрытый чат',c:'#11110F',x:32,y:21,w:5,h:4}
 ];
 ST.forEach(s=>{s.dx=s.x+Math.floor(s.w/2);s.dy=s.y+s.h});
@@ -201,9 +202,10 @@ const Q=[
  {t:'Общий сбор',d:'Амфитеатр на севере: узнай, когда встреча.',ids:['amph']},
  {t:'Рынок',d:'Внизу у дороги: найм ИИ-агентов и вакансии.',ids:['hire','jobs']},
  {t:'Хакатон и реалити-шоу',d:'Северо-восток, за амфитеатром: SI HACK и SI COTTAGE.',ids:['hack','cottage']},
+ {t:'Дом у озера',d:'Северо-запад, у озера: проект «Умные очки».',ids:['glasses']},
  {t:'Построй свой дом',d:'Свободный участок на Улице проектов.',ids:['plot']}
 ];
-const POSTS=[{x:13,y:16,t:'← ПРОЕКТЫ',q:1},{x:26,y:16,t:'УЧЁБА →',q:3},{x:21,y:10,t:'↑ СБОРЫ',q:4},{x:21,y:20,t:'↓ РЫНОК',q:5},{x:29,y:23,t:'SI CLUB →',q:2},{x:23,y:10,t:'СОБЫТИЯ ↗',q:6}];
+const POSTS=[{x:13,y:16,t:'← ПРОЕКТЫ',q:1},{x:26,y:16,t:'УЧЁБА →',q:3},{x:21,y:10,t:'↑ СБОРЫ',q:4},{x:21,y:20,t:'↓ РЫНОК',q:5},{x:29,y:23,t:'SI CLUB →',q:2},{x:23,y:10,t:'СОБЫТИЯ ↗',q:6},{x:18,y:10,t:'← УМНЫЕ ОЧКИ',q:7}];
 const LABELS=[['УЛИЦА ПРОЕКТОВ',7,18],['КВАРТАЛ УЧЁБЫ',32.5,18],['ОБЩИЕ СБОРЫ',20,5.5],['РЫНОК',20,26],['SI CLUB',35,20.3],['ХАКАТОН И ШОУ',33.5,2.4]];
 const NPCS=[
  {n:'Айдар',c:'#2B44FF',k:'#2A1E17',x:6,y:18,say:['Дрон облетел сегодня 300 га!','Ищем ещё одного пилота.']},
@@ -219,7 +221,7 @@ const hash=(x,y,k=0)=>{let h=(x*374761393+y*668265263+k*2147483647)|0;h=(h^(h>>>
 for(let x=1;x<=38;x++)G[17][x]=G[18][x]=1;
 for(let y=9;y<=25;y++)G[y][19]=G[y][20]=1;
 for(let x=1;x<=29;x++)G[24][x]=G[25][x]=1;
-for(let x=21;x<=37;x++)G[9][x]=1;G[8][31]=G[8][36]=1;
+for(let x=21;x<=37;x++)G[9][x]=1;G[8][31]=G[8][36]=1;for(let x=11;x<=18;x++)G[9][x]=1;
 for(let y=11;y<=20;y++)for(let x=13;x<=26;x++)if((x-19.5)**2/27+(y-15.5)**2/13<=1)G[y][x]=2;
 ST.forEach(s=>{for(let y=s.y;y<s.y+s.h;y++)for(let x=s.x;x<s.x+s.w;x++)B[y][x]=1;if(s.dy===16&&s.id!=='fire')G[16][s.dx]=1});
 G[24][30]=G[25][30]=G[24][31]=1;for(let x=31;x<=34;x++)G[25][x]=1;
@@ -230,6 +232,7 @@ POSTS.forEach(p=>B[p.y][p.x]=1);
 const near=(x,y)=>ST.some(s=>x>=s.x-1&&x<=s.x+s.w&&y>=s.y-1&&y<=s.dy)||NPCS.some(n=>Math.abs(n.x-x)+Math.abs(n.y-y)<=2)||POSTS.some(p=>Math.abs(p.x-x)<=1&&Math.abs(p.y-y)<=1);
 for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){if(G[y][x]||B[y][x]||near(x,y)||(x>=30&&y>=20))continue;
   const edge=x===0||y===0||y===MH-1||x===MW-1;if(hash(x,y)<(edge?.55:.2))B[y][x]=2}
+B[10][11]=0;
 const isGate=(x,y)=>x===30&&(y===24||y===25);
 
 /* ---------- STATE ---------- */
@@ -351,11 +354,15 @@ const DRAW={
  cottage(s,n,v){const h=house(s,'#B07A45','#2F5D46','#7A5A33','#5A3A1F',true);const cx=h.bx+h.BW/2,y=h.by+h.rh-9*P;
    fr(cx-12*P,y,24*P,8*P,'#FF2D2D');txt('LIVE',cx+2*P,y+4*P,`700 ${6*P}px "Pixelify Sans"`,'#fff');fr(cx-9*P,y+3*P,2*P,2*P,(n/500|0)%2?'#fff':'#FF2D2D');
    const px=h.bx+6*P;fr(px,h.by-4*P,2*P,8*P,'#11110F');fr(px-4*P,h.by-9*P,10*P,6*P,'#11110F');fr(px-7*P,h.by-8*P,3*P,4*P,'#55534B');fr(px+3*P,h.by-8*P,2*P,2*P,(n/500|0)%2?'#FF2D2D':'#5A1E14')},
+ glasses(s,n,v){const h=house(s,'#EFE3D3','#7A4B2A','#11110F','#4A2C17',v);const cx=h.bx+h.BW/2,y=h.by-7*P;
+   fr(cx-11*P,y+9*P,2*P,5*P,'#11110F');fr(cx+9*P,y+9*P,2*P,5*P,'#11110F');fr(cx-18*P,y,16*P,10*P,'#11110F');fr(cx+2*P,y,16*P,10*P,'#11110F');fr(cx-2*P,y+3*P,4*P,2*P,'#11110F');
+   fr(cx-16*P,y+2*P,12*P,6*P,'#BFD0FF');fr(cx+4*P,y+2*P,12*P,6*P,'#BFD0FF');
+   const g=(n/2200)%1,d=g>.35;for(const x of [cx-12*P,cx+8*P]){fr(x,y+3*P,4*P,4*P,d?'#3A3F55':'#FFF3B0')}},
  plot(s,n,v){const bx=s.x*T,by=s.y*T,BW=s.w*T,BH=s.h*T;fr(bx,by,BW,BH,'#A9C98A');
    for(let x=bx;x<bx+BW;x+=6*P){fr(x,by,3*P,P,'#11110F');fr(x,by+BH-P,3*P,P,'#11110F')}for(let y=by;y<by+BH;y+=6*P){fr(bx,y,P,3*P,'#11110F');fr(bx+BW-P,y,P,3*P,'#11110F')}
    const cx=bx+BW/2,cy=by+BH/2-2*P,pu=1+Math.round(Math.sin(n/300));fr(cx-2*P,cy-7*P-pu,4*P,14*P,'#11110F');fr(cx-7*P,cy-2*P-pu,14*P,4*P,'#11110F')}
 };
-const OFF={fire:()=>T*1.2,amph:()=>17*P,lab:()=>13*P,egin:()=>9*P};
+const OFF={glasses:()=>9*P,fire:()=>T*1.2,amph:()=>17*P,lab:()=>13*P,egin:()=>9*P};
 function sign(s,n){const cx=(s.x+s.w/2)*T,bottom=s.y*T-(OFF[s.id]?OFF[s.id]():3*P),v=visited.has(s.id),lock=s.id==='chat'&&!unlocked(),ga=ctx.globalAlpha;
   const f1=`700 ${T<40?13:17}px "Pixelify Sans"`,f2=`600 ${T<40?11:13}px Onest`;ctx.font=f1;const w1=ctx.measureText(s.name).width;ctx.font=f2;const d=(v?'✓ ':'')+(lock?'вход после проектов':s.desc),w2=ctx.measureText(d).width;
   const W=Math.max(w1,w2)+(T<40?16:22),h1=T<40?20:26,h2=T<40?18:22,H=h1+h2,x=cx-W/2,y=bottom-H-6;
@@ -473,6 +480,7 @@ cv.addEventListener('pointerdown',e=>{if(intro.on){intro.skip=true;return}if(dOn
 /* ---------- CONTENT ---------- */
 const nextSat=()=>{const d=new Date();d.setHours(11,0,0,0);let a=(6-d.getDay()+7)%7;if(a===0&&new Date()>d)a=7;d.setDate(d.getDate()+a);return d};
 const PROJ={
+ glasses:{open:1,tag:'Ночью встречные фары слепят водителя, и на секунды он не видит дорогу. Эти очки гасят только слепящий свет, а дорогу, разметку и пешеходов не затемняют. Работают без интернета. Начинаем с дальнобойщиков.',m:[['Идея','стадия'],['Офлайн','без интернета'],['Ночь','когда нужны']],team:[['Оптика','#7A4B2A','ищем инженера'],['Электроника','#2B44FF','ищем инженера'],['Водители','#1F7A3E','ищем для тестов']]},
  hack:{tag:'Хакатон, который организует SI Hub. Компании и аулы приносят реальные задачи, команды за 48 часов собирают прототип с ИИ вместе с менторами. Победители получают призы и пилот с заказчиком.',m:[['5 млн ₸','призовой фонд'],['48 ч','на прототип'],['30','команд']],team:[['Нурлан','#C2185B','организатор'],['Дана','#2B44FF','жюри'],['Арман','#1F7A3E','ментор']]},
  cottage:{tag:'Реалити-шоу: десять участников на 30 дней заселяются в коттедж под Алматы и строят свои проекты с ИИ. Камеры снимают весь путь, зрители голосуют, в финале проекты защищают перед инвесторами.',m:[['10','участников'],['30','дней'],['24/7','эфир']],team:[['Камила','#0E9AA7','продюсер'],['Санжар','#FF5B1F','монтаж'],['Бахыт','#9B51E0','ментор']]},
  egin:{tag:'Дроны с мультиспектральными камерами облетают поля Алматинской области, а модель находит очаги болезней, нехватку влаги и сорняки. Фермер получает карту и план действий в телефоне.',m:[['12 400','га изучено'],['−18%','расход воды'],['3','хозяйства']],team:[['Айдар','#2B44FF','CV-инженер'],['Айгерим','#FF5B1F','агроном'],['Тимур','#9B51E0','пилот дронов']]},
@@ -519,7 +527,7 @@ const VIEW={
  fire:s=>{const me=store.get('aiv_me');return `${head(s,'центр площади')}<h2>Костёр знакомств</h2><p>Здесь начинается каждый житель деревни. В конце каждой субботней встречи мы садимся в круг: полминуты на человека — кто ты, что строишь и чем тебе помочь. Без презентаций, только люди.</p>
   <div class="circle">${['Айдар','Айгерим','Жанна','Ерлан','Алия','Даурен'].map(n=>`<span>${n}</span>`).join('')}${me?`<span class="me">${esc(me)}</span>`:''}</div>
   ${me?`<p class="mute">Ты уже у костра. Приходи в субботу — круг будет живой.</p>`:`<form onsubmit="return false"><input id="me" placeholder="Твоё имя" maxlength="20"><button class="btn" type="button" data-go="sit">Сесть к костру</button></form>`}`},
- egin:s=>proj(s,'egin'),juu:s=>proj(s,'juu'),ustaz:s=>proj(s,'ustaz'),hack:s=>proj(s,'hack','события'),cottage:s=>proj(s,'cottage','события'),
+ glasses:s=>proj(s,'glasses','у озера'),egin:s=>proj(s,'egin'),juu:s=>proj(s,'juu'),ustaz:s=>proj(s,'ustaz'),hack:s=>proj(s,'hack','события'),cottage:s=>proj(s,'cottage','события'),
  lab:s=>`${head(s,'бесплатно · 4 недели')}<h2>Школа ИИ-агентов</h2><p>Без опыта в коде. Раз в неделю встреча и мини-проект. В конце у тебя работающий агент для твоей задачи.</p>
   <div class="list">${[['Неделя 1','Что такое агент и чем он отличается от чат-бота'],['Неделя 2','Инструменты: агент ищет, считает, пишет в таблицы'],['Неделя 3','Агент для реальной задачи: заявки, поддержка, отчёты'],['Неделя 4','Демо в амфитеатре: показываешь своего агента']].map(x=>`<div><b>${x[0]}</b><small>${x[1]}</small></div>`).join('')}</div>
   <div class="row"><button class="btn" data-go="lab">Записаться на поток</button></div>`,
@@ -539,7 +547,7 @@ const VIEW={
  plot:s=>`${head(s,'свободный участок')}<h2>Построй свой дом</h2><p>Есть идея проекта с ИИ? Займи участок: поможем найти команду, ментора и место на демо-дне в амфитеатре.</p><div class="row"><button class="btn" data-go="plot">Предложить проект</button></div>`
 };
 function proj(s,id,sub){const p=PROJ[id];return `${head(s,sub||'улица проектов')}<h2>${esc(s.name)}</h2><p>${p.tag}</p><div class="stats">${p.m.map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div>
-  <p class="mute">Сейчас внутри работают:</p>${team(p.team)}<div class="row"><a class="btn" href="${SITE}" target="_blank" rel="noopener">Проект на сайте SI Hub</a><button class="btn g" data-go="job|${esc(s.name)}">Хочу в команду</button></div>`}
+  <p class="mute">${p.open?'Проект на старте, ищем в команду:':'Сейчас внутри работают:'}</p>${team(p.team)}<div class="row"><a class="btn" href="${SITE}" target="_blank" rel="noopener">Проект на сайте SI Hub</a><button class="btn g" data-go="job|${esc(s.name)}">Хочу в команду</button></div>`}
 function openSt(s){if(s.id==='chat'&&!unlocked()){blockedMsg();return}
   card(VIEW[s.id](s));SFX.door();clearInterval(cdT);
   if(s.id==='amph'){const d=nextSat(),b=$('#cd');const tick=()=>{let x=Math.max(0,(d-new Date())/1000|0);b.innerHTML=[[86400,'дней'],[3600,'часов'],[60,'минут'],[1,'секунд']].map(([u,l])=>{const v=Math.floor(x/u);x%=u;return `<div><b>${String(v).padStart(2,'0')}</b><span>${l}</span></div>`}).join('')};tick();cdT=setInterval(tick,1000)}
